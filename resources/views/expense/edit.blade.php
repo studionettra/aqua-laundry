@@ -42,8 +42,8 @@
                         @enderror
                     </div>
                 </div>
-                <div class="mt-4">
-                    <button class="btn btn-primary" type="submit">Update</button>
+                <div class="d-flex gap-2 mt-4">
+                    <button class="btn btn-primary" type="submit">Perbarui</button>
                     <a href="{{ route('expense.index') }}" class="btn btn-secondary">Batal</a>
                 </div>
             </form>

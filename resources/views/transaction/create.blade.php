@@ -11,43 +11,53 @@
         {{-- <div class="card-header">
             <h3 class="card-title">{{ $title ?? '' }}</h3>
         </div> --}}
-        <div class="card-body">
+        <div class="card-body p-3 p-md-4">
+            @if ($errors->any())
+                <div class="alert alert-danger mb-4">
+                    <ul class="mb-0 ps-3 small">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
             <form action="{{ route('transaction.store') }}" method="POST" id="orderForm">
                 @csrf
-                <!-- <h5 class="mb-3">Informasi Pesanan</h5> -->
+                <!-- Informasi Pesanan -->
                 <div class="row mb-4">
                     <div class="col-md-6 mb-3">
-                        <label for="">Customer *</label>
+                        <label for="customerSelect" class="form-label fw-semibold">Customer *</label>
                         <select name="id_customer" class="form-control" required id="customerSelect">
                             <option value="">Pilih Customer</option>
                             @foreach ($customers as $customer)
-                                <option value="{{ $customer->id }}">{{ $customer->customer_name }} - {{ $customer->phone }}
+                                <option value="{{ $customer->id }}" {{ old('id_customer') == $customer->id ? 'selected' : '' }}>
+                                    {{ $customer->customer_name }} - {{ $customer->phone }}
                                 </option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-md-3 mb-3">
-                        <label for="">Tanggal Order *</label>
-                        <input type="date" class="form-control" name="order_date" required value="{{ date('Y-m-d') }}"
+                        <label for="order_date" class="form-label fw-semibold">Tanggal Order *</label>
+                        <input type="date" id="order_date" class="form-control" name="order_date" required value="{{ old('order_date', date('Y-m-d')) }}"
                             min="{{ date('Y-m-d') }}" max="{{ date('Y-m-d') }}">
                     </div>
                     <div class="col-md-3 mb-3">
-                        <label for="">Estimasi Selesai *</label>
-                        <input type="date" class="form-control" name="order_end_date" min="{{ date('Y-m-d') }}" required>
+                        <label for="order_end_date" class="form-label fw-semibold">Estimasi Selesai *</label>
+                        <input type="date" id="order_end_date" class="form-control" name="order_end_date" value="{{ old('order_end_date') }}" min="{{ old('order_date', date('Y-m-d')) }}" required>
                     </div>
                 </div>
 
                 <h5 class="mb-3">Rincian Layanan</h5>
                 <div class="table-responsive">
-                    <table class="table table-bordered" id="serviceTable">
-                        <thead class="bg-light">
+                    <table class="table table-bordered align-middle" id="serviceTable">
+                        <thead class="table-light">
                             <tr>
-                                <th class="text-center">Layanan *</th>
+                                <th class="text-center" style="min-width: 220px;">Layanan *</th>
                                 <th width="15%" class="text-center">Harga (Rp)</th>
-                                <th width="10%" class="text-center">Qty / Kg *</th>
+                                <th width="10%" class="text-center" style="min-width: 100px;">Qty / Kg *</th>
                                 <th width="12%" class="text-center">Pajak</th>
                                 <th width="15%" class="text-center">Subtotal (Rp)</th>
-                                <th class="text-center">Catatan</th>
+                                <th class="text-center" style="min-width: 160px;">Catatan</th>
                                 <th width="5%" class="text-center">Aksi</th>
                             </tr>
                         </thead>
@@ -205,6 +215,19 @@
 
                 tableBody.appendChild(tr);
                 bindRowEvents(tr);
+                syncRemoveButtons();
+            }
+
+            function syncRemoveButtons() {
+                const rows = tableBody.querySelectorAll('tr');
+                const isSingle = rows.length <= 1;
+                rows.forEach(row => {
+                    const btn = row.querySelector('.btn-remove-row');
+                    if (btn) {
+                        btn.disabled = isSingle;
+                        btn.title = isSingle ? 'Minimal 1 layanan wajib diisi' : 'Hapus baris';
+                    }
+                });
             }
 
             // Mengikat event listener (seperti onchange / oninput) pada elemen-elemen di baris baru
@@ -230,10 +253,14 @@
                     calculateSubtotal(row);
                 });
 
-                // Hapus baris dari tabel
+                // Hapus baris dari tabel (sisakan minimal 1 baris)
                 btnRemove.addEventListener('click', function() {
+                    if (tableBody.querySelectorAll('tr').length <= 1) {
+                        return;
+                    }
                     row.remove();
                     calculateGrandTotal();
+                    syncRemoveButtons();
                 });
             }
 
@@ -378,6 +405,30 @@
                     if (btnSubmit) btnSubmit.disabled = false;
                 }
             });
+
+            // Sinkronkan minimal estimasi selesai dengan tanggal order
+            const orderDateInput = document.getElementById('order_date');
+            const orderEndDateInput = document.getElementById('order_end_date');
+            if (orderDateInput && orderEndDateInput) {
+                orderDateInput.addEventListener('change', function() {
+                    orderEndDateInput.min = this.value;
+                    if (orderEndDateInput.value && orderEndDateInput.value < this.value) {
+                        orderEndDateInput.value = this.value;
+                    }
+                });
+            }
+
+            // Indikator loading saat form disubmit
+            const orderForm = document.getElementById('orderForm');
+            if (orderForm) {
+                orderForm.addEventListener('submit', function() {
+                    const btnSubmit = orderForm.querySelector('button[type="submit"]');
+                    if (btnSubmit) {
+                        btnSubmit.disabled = true;
+                        btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Menyimpan...';
+                    }
+                });
+            }
 
             // Jalankan fungsi tambah baris saat tombol Tambah Layanan diklik
             btnTambahLayanan.addEventListener('click', addServiceRow);

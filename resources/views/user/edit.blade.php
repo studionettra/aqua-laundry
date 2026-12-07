@@ -2,42 +2,55 @@
 @section('title', 'Edit Pengguna')
 
 @section('content')
-    <div class="card">
-        {{-- <div class="card-header">
-            <h3 class="card-title">{{ $title ?? '' }}</h3>
-        </div> --}}
-        <div class="card-body">
+    <div class="card mb-0">
+        <div class="card-body p-3 p-md-4">
             <form action="{{ route('user.update', $edit->id) }}" method="POST">
                 @csrf
                 @method('PUT')
                 <div class="mb-3">
-                    <label for="">Level *</label>
-                    <select name="id_level" id="" class="form-control" required>
-                        <option value="">Select One</option>
+                    <label for="id_level" class="form-label fw-semibold">Level *</label>
+                    <select name="id_level" id="id_level" class="form-select @error('id_level') is-invalid @enderror" required>
+                        <option value="">Pilih Salah Satu</option>
                         @foreach ($levels as $level)
-                            <option @selected($level->id == $edit->id_level) value="{{ $level->id }}">{{ $level->level_name }}
+                            <option @selected(old('id_level', $edit->id_level) == $level->id) value="{{ $level->id }}">
+                                {{ $level->level_name }}
                             </option>
                         @endforeach
                     </select>
+                    @error('id_level')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
                 <div class="mb-3">
-                    <label for="">Name *</label>
-                    <input type="text" class="form-control" placeholder="Enter your name" name="name" required
-                        value="{{ $edit->name }}">
+                    <label for="name" class="form-label fw-semibold">Nama *</label>
+                    <input type="text" id="name" class="form-control @error('name') is-invalid @enderror"
+                        placeholder="Masukkan nama lengkap" name="name" required value="{{ old('name', $edit->name) }}">
+                    @error('name')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
                 <div class="mb-3">
-                    <label for="">Email</label>
-                    <input type="email" class="form-control" placeholder="example@mail.com" name="email" required
-                        value="{{ $edit->email }}">
+                    <label for="email" class="form-label fw-semibold">Email *</label>
+                    <input type="email" id="email" class="form-control @error('email') is-invalid @enderror"
+                        placeholder="contoh@email.com" name="email" required value="{{ old('email', $edit->email) }}">
+                    @error('email')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
                 <div class="mb-3">
-                    <label for="">Password</label>
-                    <input type="password" class="form-control" placeholder="Enter your password" name="password">
+                    <label for="password" class="form-label fw-semibold">Kata Sandi</label>
+                    <input type="password" id="password" class="form-control @error('password') is-invalid @enderror"
+                        placeholder="Kosongkan jika tidak ingin mengubah kata sandi" name="password">
+                    @error('password')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
-                <button class="btn btn-primary" type="submit">Save</button>
-                <a href="{{ url()->previous() }}" class="text-secondary">Back</a>
+
+                <div class="d-flex gap-2 mt-4">
+                    <button class="btn btn-primary" type="submit">Perbarui</button>
+                    <a href="{{ route('user.index') }}" class="btn btn-secondary">Batal</a>
+                </div>
             </form>
         </div>
     </div>
-
 @endsection
