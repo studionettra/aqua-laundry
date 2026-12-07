@@ -234,7 +234,7 @@ class TransOrder extends Model
         ];
 
         if ($context !== 'pickup' && filled($this->order_end_date)) {
-            $estimatedDate = Carbon::parse($this->order_end_date)->translatedFormat('d M Y');
+            $estimatedDate = Carbon::parse($this->order_end_date)->format('d-m-Y');
             $lines[] = "• *Estimasi Selesai:* {$estimatedDate}";
         }
 

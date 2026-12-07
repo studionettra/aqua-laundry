@@ -39,7 +39,7 @@
                                 <td class="text-center">{{ ($orders->firstItem() ?? 1) + $index }}</td>
                                 <td class="text-center fw-semibold text-primary">{{ $order->order_code }}</td>
                                 <td>{{ $order->customer->customer_name ?? 'Unknown' }}</td>
-                                <td class="text-center">{{ \Carbon\Carbon::parse($order->order_date)->format('d M Y') }}</td>
+                                <td class="text-center">{{ \Carbon\Carbon::parse($order->order_date)->format('d-m-Y') }}</td>
                                 <td class="text-end fw-semibold">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
                                 <td class="text-center">
                                     @if ($order->order_status == 0)

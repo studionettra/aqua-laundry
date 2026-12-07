@@ -31,7 +31,7 @@
                         </tr>
                         <tr>
                             <td>Tanggal Diambil</td>
-                            <td>: {{ \Carbon\Carbon::parse($pickup->pickup_date)->format('d M Y') }}</td>
+                            <td>: {{ \Carbon\Carbon::parse($pickup->pickup_date)->format('d-m-Y') }}</td>
                         </tr>
                         <tr>
                             <td>Catatan</td>

@@ -131,8 +131,8 @@
 
         <div class="text-center mb-4 mt-4">
             <h5 class="fw-bold text-decoration-underline">{{ strtoupper($title) }}</h5>
-            <p class="mb-0">Periode: {{ \Carbon\Carbon::parse($startDate)->locale('id')->translatedFormat('d F Y') }}
-                s.d. {{ \Carbon\Carbon::parse($endDate)->locale('id')->translatedFormat('d F Y') }}</p>
+            <p class="mb-0">Periode: {{ \Carbon\Carbon::parse($startDate)->format('d-m-Y') }}
+                s.d. {{ \Carbon\Carbon::parse($endDate)->format('d-m-Y') }}</p>
         </div>
 
         <table class="table table-bordered border-dark align-middle">
@@ -153,7 +153,7 @@
                     <tr>
                         <td class="text-center">{{ $index + 1 }}</td>
                         <td class="text-center">
-                            {{ \Carbon\Carbon::parse($order->order_date)->locale('id')->translatedFormat('d F Y') }}
+                            {{ \Carbon\Carbon::parse($order->order_date)->format('d-m-Y') }}
                         </td>
                         <td class="text-center">{{ $order->order_code }}</td>
                         <td class="text-center">{{ $order->customer->customer_name ?? '-' }}</td>
@@ -218,7 +218,7 @@
         <div class="row mt-5">
             <div class="col-8"></div>
             <div class="col-4 text-center">
-                <p>{{ $store['store_city'] }}, {{ \Carbon\Carbon::now()->locale('id')->translatedFormat('d F Y') }}</p>
+                <p>{{ $store['store_city'] }}, {{ \Carbon\Carbon::now()->format('d-m-Y') }}</p>
                 <br><br><br>
                 <p><strong><u>{{ auth()->user()->name ?? 'Admin' }}</u></strong></p>
             </div>

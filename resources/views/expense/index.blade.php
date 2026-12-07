@@ -35,7 +35,7 @@
                         @forelse ($expenses as $index => $expense)
                             <tr>
                                 <td class="text-center">{{ ($expenses->firstItem() ?? 1) + $index }}</td>
-                                <td class="text-center">{{ \Carbon\Carbon::parse($expense->expense_date)->format('d M Y') }}</td>
+                                <td class="text-center">{{ \Carbon\Carbon::parse($expense->expense_date)->format('d-m-Y') }}</td>
                                 <td class="text-center">
                                     <span class="badge bg-light text-dark border">{{ $expense->category }}</span>
                                 </td>

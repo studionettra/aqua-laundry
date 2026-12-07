@@ -154,3 +154,54 @@ test('report average transaction divides paid revenue by paid orders count only'
     $response->assertViewHas('totalRevenue', 50000);
     $response->assertViewHas('averageTransactionValue', 50000);
 });
+
+test('report web table paginates at 20 rows while keeping full period metrics and full print output', function () {
+    $level = Level::create(['level_name' => 'Administrator']);
+    $user = User::create([
+        'id_level' => $level->id,
+        'name' => 'Admin Paginate',
+        'email' => 'admin-paginate@test.com',
+        'password' => bcrypt('password'),
+    ]);
+    $customer = Customer::create([
+        'customer_name' => 'Customer Paginate',
+        'phone' => '0812345671',
+        'address' => 'Alamat Paginate',
+    ]);
+
+    for ($i = 1; $i <= 25; $i++) {
+        TransOrder::create([
+            'id_customer' => $customer->id,
+            'order_code' => 'ORD-PAGE-'.str_pad((string) $i, 3, '0', STR_PAD_LEFT),
+            'order_date' => now()->format('Y-m-d'),
+            'order_status' => 0,
+            'order_pay' => 10000,
+            'payment_method' => 'Cash',
+            'total' => 10000,
+        ]);
+    }
+
+    $pageOne = $this->actingAs($user)->get('/report?payment_method=Cash');
+    $pageOne->assertSuccessful()
+        ->assertViewHas('totalOrders', 25)
+        ->assertViewHas('totalRevenue', 250000)
+        ->assertSee('ORD-PAGE-025')
+        ->assertSee('ORD-PAGE-006')
+        ->assertDontSee('ORD-PAGE-005')
+        ->assertSee('Menampilkan 1–20 dari 25 transaksi')
+        ->assertSee('payment_method=Cash', false);
+
+    $pageTwo = $this->actingAs($user)->get('/report?payment_method=Cash&page=2');
+    $pageTwo->assertSuccessful()
+        ->assertViewHas('totalOrders', 25)
+        ->assertSee('ORD-PAGE-005')
+        ->assertSee('ORD-PAGE-001')
+        ->assertDontSee('ORD-PAGE-025')
+        ->assertSee('Menampilkan 21–25 dari 25 transaksi');
+
+    $printResponse = $this->actingAs($user)->get('/report/print?payment_method=Cash');
+    $printResponse->assertSuccessful()
+        ->assertViewHas('totalOrders', 25)
+        ->assertSee('ORD-PAGE-025')
+        ->assertSee('ORD-PAGE-001');
+});

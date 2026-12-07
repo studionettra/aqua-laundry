@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="{{ asset('template/dist/assets/compiled/css/app.css') }}">
     <link rel="stylesheet" href="{{ asset('template/dist/assets/compiled/css/iconly.css') }}">
     <link rel="stylesheet" href="{{ asset('template/dist/assets/extensions/bootstrap-icons/font/bootstrap-icons.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
     <link rel="shortcut icon" href="{{ $appFaviconUrl }}" type="image/x-icon">
     <link rel="icon" href="{{ $appFaviconUrl }}">
 
@@ -193,6 +194,22 @@
             line-height: 1 !important;
             vertical-align: 0 !important;
         }
+
+        /* Flatpickr UI Date Format (dd-mm-yyyy) */
+        .flatpickr-alt-input {
+            background-color: #ffffff !important;
+            cursor: pointer;
+        }
+
+        .flatpickr-day.selected,
+        .flatpickr-day.startRange,
+        .flatpickr-day.endRange,
+        .flatpickr-day.selected:hover,
+        .flatpickr-day.startRange:hover,
+        .flatpickr-day.endRange:hover {
+            background: var(--aqua-primary);
+            border-color: var(--aqua-primary);
+        }
     </style>
 </head>
 
@@ -273,6 +290,88 @@
     <script src="{{ asset('template/dist/assets/extensions/perfect-scrollbar/perfect-scrollbar.min.js') }}"></script>
     <script src="{{ asset('template/dist/assets/compiled/js/app.js') }}"></script>
     <script src="{{ asset('template/dist/assets/extensions/apexcharts/apexcharts.min.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/id.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof window.flatpickr !== 'function') {
+                return;
+            }
+
+            const dateInputs = document.querySelectorAll('.js-date-input');
+            const pickersById = new Map();
+
+            dateInputs.forEach(function (input) {
+                const minDate = input.getAttribute('data-min-date') || undefined;
+                const locale = (window.flatpickr.l10ns && window.flatpickr.l10ns.id) ? 'id' : 'default';
+
+                const instance = window.flatpickr(input, {
+                    dateFormat: 'Y-m-d',
+                    altInput: true,
+                    altFormat: 'd-m-Y',
+                    altInputClass: input.className + ' flatpickr-alt-input',
+                    allowInput: true,
+                    disableMobile: true,
+                    locale: locale,
+                    minDate: minDate,
+                });
+
+                if (instance.altInput) {
+                    if (input.hasAttribute('required')) {
+                        instance.altInput.required = true;
+                    }
+                    if (!instance.altInput.getAttribute('placeholder')) {
+                        instance.altInput.setAttribute('placeholder', 'dd-mm-yyyy');
+                    }
+
+                    const label = input.id ? document.querySelector('label[for="' + input.id + '"]') : null;
+                    if (label) {
+                        label.addEventListener('click', function (e) {
+                            e.preventDefault();
+                            instance.altInput.focus();
+                        });
+                    }
+                }
+
+                if (input.id) {
+                    pickersById.set(input.id, instance);
+                }
+            });
+
+            dateInputs.forEach(function (input) {
+                const targetSelector = input.getAttribute('data-linked-end');
+                if (!targetSelector || !input.id) {
+                    return;
+                }
+
+                const startPicker = pickersById.get(input.id);
+                const endEl = document.querySelector(targetSelector);
+                const endPicker = (endEl && endEl.id) ? pickersById.get(endEl.id) : null;
+
+                if (!startPicker || !endPicker) {
+                    return;
+                }
+
+                const syncEndMinDate = function (selectedDateStr) {
+                    if (!selectedDateStr) {
+                        return;
+                    }
+                    endPicker.set('minDate', selectedDateStr);
+                    if (endEl.value && endEl.value < selectedDateStr) {
+                        endPicker.setDate(selectedDateStr, true);
+                    }
+                };
+
+                if (input.value) {
+                    syncEndMinDate(input.value);
+                }
+
+                startPicker.config.onChange.push(function (_selectedDates, dateStr) {
+                    syncEndMinDate(dateStr);
+                });
+            });
+        });
+    </script>
     @include('sweetalert::alert')
 </body>
 

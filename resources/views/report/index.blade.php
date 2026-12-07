@@ -245,13 +245,13 @@
                     <div class="row align-items-end g-3">
                         <div class="col-12 col-sm-6 col-md-3 col-lg-2">
                             <label for="start_date" class="form-label fw-semibold small text-muted mb-1">Tanggal Awal</label>
-                            <input type="date" id="start_date" name="start_date" class="form-control"
-                                value="{{ $startDate }}" required>
+                            <input type="text" id="start_date" name="start_date" class="form-control js-date-input"
+                                value="{{ $startDate }}" data-linked-end="#end_date" placeholder="dd-mm-yyyy" autocomplete="off" required>
                         </div>
                         <div class="col-12 col-sm-6 col-md-3 col-lg-2">
                             <label for="end_date" class="form-label fw-semibold small text-muted mb-1">Tanggal Akhir</label>
-                            <input type="date" id="end_date" name="end_date" class="form-control"
-                                value="{{ $endDate }}" required>
+                            <input type="text" id="end_date" name="end_date" class="form-control js-date-input"
+                                value="{{ $endDate }}" data-min-date="{{ $startDate }}" placeholder="dd-mm-yyyy" autocomplete="off" required>
                         </div>
                         <div class="col-12 col-sm-6 col-md-3 col-lg-2">
                             <label for="payment_method" class="form-label fw-semibold small text-muted mb-1">Metode Bayar</label>
@@ -295,9 +295,9 @@
                     <tbody>
                         @forelse ($orders as $index => $order)
                             <tr>
-                                <td class="text-center">{{ $index + 1 }}</td>
+                                <td class="text-center">{{ ($orders->firstItem() ?? 1) + $index }}</td>
                                 <td class="text-center">
-                                    {{ \Carbon\Carbon::parse($order->order_date)->locale('id')->translatedFormat('d F Y') }}
+                                    {{ \Carbon\Carbon::parse($order->order_date)->format('d-m-Y') }}
                                 </td>
                                 <td class="text-center fw-semibold">{{ $order->order_code }}</td>
                                 <td>{{ $order->customer->customer_name ?? '-' }}</td>
@@ -329,6 +329,17 @@
                     </tbody>
                 </table>
             </div>
+
+            @if ($orders->hasPages())
+                <div class="mt-3 d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+                    <div class="small text-muted">
+                        Menampilkan {{ $orders->firstItem() }}–{{ $orders->lastItem() }} dari {{ $orders->total() }} transaksi
+                    </div>
+                    <div>
+                        {{ $orders->links('pagination::bootstrap-5') }}
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 @endsection

@@ -249,16 +249,16 @@
                                             <td class="text-center">{{ $index + 1 }}</td>
                                             <td class="text-center fw-bold text-primary">{{ $order->order_code }}</td>
                                             <td>{{ $order->customer->customer_name ?? '-' }}</td>
-                                            <td class="text-center">{{ date('d M Y', strtotime($order->order_date)) }}</td>
+                                            <td class="text-center">{{ date('d-m-Y', strtotime($order->order_date)) }}</td>
                                             <td class="text-center">
                                                 @if ($order->order_end_date)
                                                     @if (\Carbon\Carbon::parse($order->order_end_date)->lt(today()))
                                                         <span class="badge bg-danger" title="Sudah melewati batas waktu!">
-                                                            {{ date('d M Y', strtotime($order->order_end_date)) }} (Overdue)
+                                                            {{ date('d-m-Y', strtotime($order->order_end_date)) }} (Overdue)
                                                         </span>
                                                     @else
                                                         <span class="badge bg-warning text-dark">
-                                                            {{ date('d M Y', strtotime($order->order_end_date)) }}
+                                                            {{ date('d-m-Y', strtotime($order->order_end_date)) }}
                                                         </span>
                                                     @endif
                                                 @else

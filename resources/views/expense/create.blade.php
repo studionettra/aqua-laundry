@@ -8,7 +8,7 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label for="expense_date">Tanggal Pengeluaran *</label>
-                        <input type="date" class="form-control @error('expense_date') is-invalid @enderror" id="expense_date" name="expense_date" value="{{ old('expense_date', date('Y-m-d')) }}" required>
+                        <input type="text" class="form-control js-date-input @error('expense_date') is-invalid @enderror" id="expense_date" name="expense_date" value="{{ old('expense_date', date('Y-m-d')) }}" placeholder="dd-mm-yyyy" autocomplete="off" required>
                         @error('expense_date')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror

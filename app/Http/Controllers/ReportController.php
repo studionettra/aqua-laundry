@@ -37,7 +37,7 @@ class ReportController extends Controller
         }
 
         try {
-            $data = $this->buildReportData($validator->validated());
+            $data = $this->buildReportData($validator->validated(), paginateForWeb: true);
 
             return view('report.index', array_merge(['title' => $title], $data));
         } catch (\Throwable $e) {
@@ -68,7 +68,7 @@ class ReportController extends Controller
         }
 
         try {
-            $data = $this->buildReportData($validator->validated());
+            $data = $this->buildReportData($validator->validated(), paginateForWeb: false);
 
             return view('report.print', array_merge(['title' => $title], $data));
         } catch (\Throwable $e) {
@@ -85,23 +85,40 @@ class ReportController extends Controller
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
-    private function buildReportData(array $filters): array
+    private function buildReportData(array $filters, bool $paginateForWeb = false): array
     {
         $startDate = $filters['start_date'] ?? Carbon::now()->startOfMonth()->format('Y-m-d');
         $endDate = $filters['end_date'] ?? Carbon::now()->format('Y-m-d');
         $paymentMethod = $filters['payment_method'] ?? null;
         $isFilteredByPaymentMethod = filled($paymentMethod);
 
-        $query = TransOrder::with(['customer', 'details.service'])
+        $baseQuery = TransOrder::query()
             ->whereBetween('order_date', [$startDate, $endDate]);
 
         if ($isFilteredByPaymentMethod) {
-            $query->where('payment_method', $paymentMethod);
+            $baseQuery->where('payment_method', $paymentMethod);
         }
 
-        $orders = $query->orderBy('id', 'desc')->get();
+        if ($paginateForWeb) {
+            $metricOrders = (clone $baseQuery)
+                ->select(['id', 'id_customer', 'order_date', 'order_status', 'order_pay', 'payment_method', 'tax_amount', 'total'])
+                ->get();
 
-        $paidOrders = $orders->whereNotNull('order_pay');
+            $orders = (clone $baseQuery)
+                ->with(['customer'])
+                ->orderBy('id', 'desc')
+                ->paginate(20)
+                ->withQueryString();
+        } else {
+            $metricOrders = (clone $baseQuery)
+                ->with(['customer', 'details.service'])
+                ->orderBy('id', 'desc')
+                ->get();
+
+            $orders = $metricOrders;
+        }
+
+        $paidOrders = $metricOrders->whereNotNull('order_pay');
         $totalRevenue = $paidOrders->sum('total');
         $totalTax = $paidOrders->sum('tax_amount');
         $netIncome = $totalRevenue - $totalTax;
@@ -115,14 +132,14 @@ class ReportController extends Controller
         $totalTransfer = $paidOrders->where('payment_method', 'Transfer')->sum('total');
         $totalQRIS = $paidOrders->where('payment_method', 'QRIS')->sum('total');
 
-        $unpaidRevenue = $orders->whereNull('order_pay')->sum('total');
-        $totalOrders = $orders->count();
+        $unpaidRevenue = $metricOrders->whereNull('order_pay')->sum('total');
+        $totalOrders = $metricOrders->count();
         $paidOrdersCount = $paidOrders->count();
         $averageTransactionValue = $paidOrdersCount > 0 ? $totalRevenue / $paidOrdersCount : 0;
 
-        $uniqueCustomersCount = $orders->pluck('id_customer')->unique()->filter()->count();
+        $uniqueCustomersCount = $metricOrders->pluck('id_customer')->unique()->filter()->count();
 
-        $customerIds = $orders->pluck('id_customer')->unique()->filter();
+        $customerIds = $metricOrders->pluck('id_customer')->unique()->filter();
         $returningCustomersCount = 0;
         if ($customerIds->isNotEmpty()) {
             $orderedBefore = TransOrder::whereIn('id_customer', $customerIds)
@@ -130,14 +147,14 @@ class ReportController extends Controller
                 ->pluck('id_customer')
                 ->unique();
 
-            $customerOrderCounts = $orders->groupBy('id_customer')->map->count();
+            $customerOrderCounts = $metricOrders->groupBy('id_customer')->map->count();
             $orderedMultipleInPeriod = $customerOrderCounts->filter(fn (int $count): bool => $count > 1)->keys();
 
             $returningCustomersCount = $orderedBefore->merge($orderedMultipleInPeriod)->unique()->count();
         }
 
-        $pickedUpCount = $orders->where('order_status', 4)->count();
-        $newCount = $orders->where('order_status', '!=', 4)->count();
+        $pickedUpCount = $metricOrders->where('order_status', 4)->count();
+        $newCount = $metricOrders->where('order_status', '!=', 4)->count();
         $storeProfile = Setting::storeProfile();
 
         return compact(

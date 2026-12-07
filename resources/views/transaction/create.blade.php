@@ -38,11 +38,11 @@
                     </div>
                     <div class="col-md-3 mb-3">
                         <label for="order_date" class="form-label fw-semibold">Tanggal Order *</label>
-                        <input type="date" id="order_date" class="form-control" name="order_date" required value="{{ old('order_date', date('Y-m-d')) }}">
+                        <input type="text" id="order_date" class="form-control js-date-input" name="order_date" required value="{{ old('order_date', date('Y-m-d')) }}" data-linked-end="#order_end_date" placeholder="dd-mm-yyyy" autocomplete="off">
                     </div>
                     <div class="col-md-3 mb-3">
                         <label for="order_end_date" class="form-label fw-semibold">Estimasi Selesai *</label>
-                        <input type="date" id="order_end_date" class="form-control" name="order_end_date" value="{{ old('order_end_date') }}" min="{{ old('order_date', date('Y-m-d')) }}" required>
+                        <input type="text" id="order_end_date" class="form-control js-date-input" name="order_end_date" value="{{ old('order_end_date') }}" data-min-date="{{ old('order_date', date('Y-m-d')) }}" placeholder="dd-mm-yyyy" autocomplete="off" required>
                     </div>
                 </div>
 
@@ -432,12 +432,11 @@
                 }
             });
 
-            // Sinkronkan minimal estimasi selesai dengan tanggal order
+            // Fallback sinkronisasi jika Flatpickr tidak aktif
             const orderDateInput = document.getElementById('order_date');
             const orderEndDateInput = document.getElementById('order_end_date');
-            if (orderDateInput && orderEndDateInput) {
+            if (orderDateInput && orderEndDateInput && typeof window.flatpickr !== 'function') {
                 orderDateInput.addEventListener('change', function() {
-                    orderEndDateInput.min = this.value;
                     if (orderEndDateInput.value && orderEndDateInput.value < this.value) {
                         orderEndDateInput.value = this.value;
                     }

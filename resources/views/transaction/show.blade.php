@@ -30,12 +30,12 @@
                     <table class="table table-borderless table-sm">
                         <tr>
                             <td width="150">Tanggal Masuk</td>
-                            <td>: {{ \Carbon\Carbon::parse($order->order_date)->format('d M Y') }}</td>
+                            <td>: {{ \Carbon\Carbon::parse($order->order_date)->format('d-m-Y') }}</td>
                         </tr>
                         <tr>
                             <td>Tanggal Selesai</td>
                             <td>:
-                                {{ $order->order_end_date ? \Carbon\Carbon::parse($order->order_end_date)->format('d M Y') : '-' }}
+                                {{ $order->order_end_date ? \Carbon\Carbon::parse($order->order_end_date)->format('d-m-Y') : '-' }}
                             </td>
                         </tr>
                         <tr>
@@ -83,7 +83,7 @@
                         @if ($order->order_status == 4 && $order->pickup)
                         <tr>
                             <td>Tanggal Diambil</td>
-                            <td>: {{ \Carbon\Carbon::parse($order->pickup->pickup_date)->format('d M Y') }}</td>
+                            <td>: {{ \Carbon\Carbon::parse($order->pickup->pickup_date)->format('d-m-Y') }}</td>
                         </tr>
                         <tr>
                             <td>Catatan Ambil</td>
