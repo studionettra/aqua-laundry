@@ -6,6 +6,7 @@ use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\LevelController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\StoreProfileController;
 use App\Http\Controllers\TaxController;
 use App\Http\Controllers\TransLaundryPickupController;
 use App\Http\Controllers\TransOrderController;
@@ -17,10 +18,12 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [LoginController::class, 'index'])->name('login');
 
 // app
-Route::post('action-login', [LoginController::class, 'actionLogin'])->name('action-login');
+Route::post('action-login', [LoginController::class, 'actionLogin'])
+    ->middleware('throttle:10,1')
+    ->name('action-login');
 Route::post('action-out', [LoginController::class, 'actionLogout'])->name('action-logout');
 
-Route::middleware(['auth', 'nochace'])->group(function () {
+Route::middleware(['auth', 'nocache'])->group(function () {
     // Semua yang login bisa akses dashboard
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -38,6 +41,10 @@ Route::middleware(['auth', 'nochace'])->group(function () {
         // Tax routes
         Route::get('tax', [TaxController::class, 'index'])->name('tax.index');
         Route::put('tax/{id}', [TaxController::class, 'update'])->name('tax.update');
+
+        // Store profile routes (GET + PUT)
+        Route::get('store-profile', [StoreProfileController::class, 'index'])->name('store-profile.index');
+        Route::put('store-profile', [StoreProfileController::class, 'update'])->name('store-profile.update');
     });
 
     // Group Administrator & Operator

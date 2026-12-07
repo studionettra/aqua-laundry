@@ -58,6 +58,12 @@
                                 <span>Pajak</span>
                             </a>
                         </li>
+                        <li class="aqua-nav-item">
+                            <a href="{{ route('store-profile.index') }}" class="aqua-nav-link {{ request()->routeIs('store-profile.*') ? 'is-active' : '' }}">
+                                <i class="bi bi-shop"></i>
+                                <span>Profil Toko</span>
+                            </a>
+                        </li>
                     </ul>
                 </div>
             @endif
