@@ -69,6 +69,11 @@
             overflow: hidden;
         }
 
+        .auth-shell.auth-shell--single {
+            max-width: 440px;
+            grid-template-columns: 1fr;
+        }
+
         .auth-form-pane {
             padding: 40px;
             display: flex;
@@ -476,7 +481,10 @@
 </head>
 
 <body>
-    <main class="auth-shell">
+    @php
+        $isDemoMode = (bool) config('app.demo_mode');
+    @endphp
+    <main class="auth-shell {{ $isDemoMode ? '' : 'auth-shell--single' }}">
         <!-- Panel Kiri: Brand & Form Login -->
         <section class="auth-form-pane" aria-labelledby="login-heading">
             <div class="brand-logo-wrap">
@@ -514,7 +522,7 @@
                             required
                             autofocus
                             autocomplete="email"
-                            placeholder="contoh: admin@gmail.com">
+                            placeholder="{{ $isDemoMode ? 'contoh: admin@gmail.com' : 'nama@email.com' }}">
                     </div>
                 </div>
 
@@ -548,62 +556,64 @@
             </form>
         </section>
 
-        <!-- Panel Kanan: Akses Cepat Login -->
-        <aside class="auth-roles-pane" aria-label="Akses Cepat Login">
-            <div>
-                <p class="roles-eyebrow">Akses Cepat Login</p>
-                <p class="roles-subtitle">Klik salah satu role di bawah untuk langsung masuk tanpa mengetik kata sandi.</p>
+        @if ($isDemoMode)
+            <!-- Panel Kanan: Akses Cepat Login -->
+            <aside class="auth-roles-pane" aria-label="Akses Cepat Login">
+                <div>
+                    <p class="roles-eyebrow">Akses Cepat Login</p>
+                    <p class="roles-subtitle">Klik salah satu role di bawah untuk langsung masuk tanpa mengetik kata sandi.</p>
 
-                <div class="roles-list">
-                    <button
-                        type="button"
-                        class="role-card role-admin"
-                        onclick="quickLogin('admin@gmail.com', '12345678', 'Administrator')">
-                        <div class="role-card-left">
-                            <span class="role-icon"><i class="bi bi-shield-check"></i></span>
-                            <div class="role-meta">
-                                <div class="role-name">Administrator</div>
-                                <div class="role-desc">Full Akses Master Data, Layanan &amp; User</div>
+                    <div class="roles-list">
+                        <button
+                            type="button"
+                            class="role-card role-admin"
+                            onclick="quickLogin('admin@gmail.com', '12345678', 'Administrator')">
+                            <div class="role-card-left">
+                                <span class="role-icon"><i class="bi bi-shield-check"></i></span>
+                                <div class="role-meta">
+                                    <div class="role-name">Administrator</div>
+                                    <div class="role-desc">Full Akses Master Data, Layanan &amp; User</div>
+                                </div>
                             </div>
-                        </div>
-                        <i class="bi bi-chevron-right role-arrow"></i>
-                    </button>
+                            <i class="bi bi-chevron-right role-arrow"></i>
+                        </button>
 
-                    <button
-                        type="button"
-                        class="role-card role-kasir"
-                        onclick="quickLogin('operator@gmail.com', '12345678', 'Operator Kasir')">
-                        <div class="role-card-left">
-                            <span class="role-icon"><i class="bi bi-cart3"></i></span>
-                            <div class="role-meta">
-                                <div class="role-name">Operator Kasir</div>
-                                <div class="role-desc">Input Order Cucian, Pelanggan &amp; Pengambilan</div>
+                        <button
+                            type="button"
+                            class="role-card role-kasir"
+                            onclick="quickLogin('operator@gmail.com', '12345678', 'Operator Kasir')">
+                            <div class="role-card-left">
+                                <span class="role-icon"><i class="bi bi-cart3"></i></span>
+                                <div class="role-meta">
+                                    <div class="role-name">Operator Kasir</div>
+                                    <div class="role-desc">Input Order Cucian, Pelanggan &amp; Pengambilan</div>
+                                </div>
                             </div>
-                        </div>
-                        <i class="bi bi-chevron-right role-arrow"></i>
-                    </button>
+                            <i class="bi bi-chevron-right role-arrow"></i>
+                        </button>
 
-                    <button
-                        type="button"
-                        class="role-card role-pimpinan"
-                        onclick="quickLogin('pimpinan@gmail.com', '12345678', 'Pimpinan')">
-                        <div class="role-card-left">
-                            <span class="role-icon"><i class="bi bi-graph-up-arrow"></i></span>
-                            <div class="role-meta">
-                                <div class="role-name">Pimpinan (Owner)</div>
-                                <div class="role-desc">Grafik Omset, Laporan Keuangan &amp; Pengeluaran</div>
+                        <button
+                            type="button"
+                            class="role-card role-pimpinan"
+                            onclick="quickLogin('pimpinan@gmail.com', '12345678', 'Pimpinan')">
+                            <div class="role-card-left">
+                                <span class="role-icon"><i class="bi bi-graph-up-arrow"></i></span>
+                                <div class="role-meta">
+                                    <div class="role-name">Pimpinan (Owner)</div>
+                                    <div class="role-desc">Grafik Omset, Laporan Keuangan &amp; Pengeluaran</div>
+                                </div>
                             </div>
-                        </div>
-                        <i class="bi bi-chevron-right role-arrow"></i>
-                    </button>
+                            <i class="bi bi-chevron-right role-arrow"></i>
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            <div class="roles-footer">
-                <span><i class="bi bi-shield-lock me-1"></i> Sesi terenkripsi Laravel</span>
-                <span>&copy; {{ date('Y') }} Aqua Laundry</span>
-            </div>
-        </aside>
+                <div class="roles-footer">
+                    <span><i class="bi bi-shield-lock me-1"></i> Sesi terenkripsi Laravel</span>
+                    <span>&copy; {{ date('Y') }} Aqua Laundry</span>
+                </div>
+            </aside>
+        @endif
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -625,30 +635,32 @@
             toggleBtn.setAttribute('aria-label', isPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
         }
 
-        /**
-         * Mengisi form otomatis dan langsung mengirimkan login request.
-         */
-        function quickLogin(email, password, roleName) {
-            const emailInput = document.getElementById('input-email');
-            const passwordInput = document.getElementById('input-password');
-            const submitBtn = document.getElementById('btn-submit');
-            const loginForm = document.getElementById('form-login');
+        @if ($isDemoMode)
+            /**
+             * Mengisi form otomatis dan langsung mengirimkan login request.
+             */
+            function quickLogin(email, password, roleName) {
+                const emailInput = document.getElementById('input-email');
+                const passwordInput = document.getElementById('input-password');
+                const submitBtn = document.getElementById('btn-submit');
+                const loginForm = document.getElementById('form-login');
 
-            if (emailInput && passwordInput && loginForm && submitBtn) {
-                emailInput.value = email;
-                passwordInput.value = password;
+                if (emailInput && passwordInput && loginForm && submitBtn) {
+                    emailInput.value = email;
+                    passwordInput.value = password;
 
-                submitBtn.disabled = true;
-                submitBtn.innerHTML = `
-                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                    <span>Menghubungkan sbg ${roleName}...</span>
-                `;
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = `
+                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                        <span>Menghubungkan sbg ${roleName}...</span>
+                    `;
 
-                setTimeout(() => {
-                    loginForm.submit();
-                }, 150);
+                    setTimeout(() => {
+                        loginForm.submit();
+                    }, 150);
+                }
             }
-        }
+        @endif
     </script>
 </body>
 
