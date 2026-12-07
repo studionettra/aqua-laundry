@@ -250,7 +250,7 @@
             border-left: 1px solid var(--border);
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
+            justify-content: center;
             gap: 20px;
         }
 
@@ -413,17 +413,6 @@
 
         .role-pimpinan:hover .role-arrow {
             color: var(--amber);
-        }
-
-        .roles-footer {
-            padding-top: 14px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            font-size: 0.75rem;
-            color: var(--muted);
         }
 
         @media (max-width: 899.98px) {
@@ -606,11 +595,6 @@
                             <i class="bi bi-chevron-right role-arrow"></i>
                         </button>
                     </div>
-                </div>
-
-                <div class="roles-footer">
-                    <span><i class="bi bi-shield-lock me-1"></i> Sesi terenkripsi Laravel</span>
-                    <span>&copy; {{ date('Y') }} Aqua Laundry</span>
                 </div>
             </aside>
         @endif
