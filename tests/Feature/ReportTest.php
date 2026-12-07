@@ -67,7 +67,90 @@ test('administrator can access report page and see metrics cards', function () {
     // Penjelasan: Memastikan teks-teks indikator pada kartu ringkasan dirender ke halaman
     $response->assertSee('Total Order');
     $response->assertSee('Avg Transaksi');
-    $response->assertSee('Pelanggan Unik');
-    $response->assertSee('Repeat Cust');
-    $response->assertSee('Status Pengambilan');
+    $response->assertSee('Total Cash');
+    $response->assertSee('Total Transfer');
+    $response->assertSee('Total QRIS');
+    $response->assertSee('Total Kotor (Lunas)');
+    $response->assertSee('Total Pajak (Lunas)');
+    $response->assertSee('Pendapatan Bersih');
+    $response->assertSee('Total Pengeluaran');
+    $response->assertSee('Laba Bersih');
+    $response->assertSee('Tagihan Belum Lunas');
+});
+
+test('administrator can access print report page with calculated tax and net income', function () {
+    $level = Level::create(['level_name' => 'Administrator']);
+
+    $user = User::create([
+        'id_level' => $level->id,
+        'name' => 'Admin User',
+        'email' => 'admin-print@test.com',
+        'password' => bcrypt('password'),
+    ]);
+
+    $customer = Customer::create([
+        'customer_name' => 'Customer Print',
+        'phone' => '0812345679',
+        'address' => 'Alamat Print',
+    ]);
+
+    TransOrder::create([
+        'id_customer' => $customer->id,
+        'order_code' => 'ORD-PRINT-001',
+        'order_date' => now()->format('Y-m-d'),
+        'order_end_date' => now()->addDays(2)->format('Y-m-d'),
+        'order_status' => 0,
+        'order_pay' => 50000,
+        'order_change' => 0,
+        'tax_percentage' => 10,
+        'tax_amount' => 5000,
+        'total' => 50000,
+    ]);
+
+    $response = $this->actingAs($user)->get('/report/print');
+
+    $response->assertSuccessful();
+    $response->assertViewHas('totalRevenue', 50000);
+    $response->assertViewHas('totalTax', 5000);
+    $response->assertViewHas('netIncome', 45000);
+});
+
+test('report average transaction divides paid revenue by paid orders count only', function () {
+    $level = Level::create(['level_name' => 'Administrator']);
+    $user = User::create([
+        'id_level' => $level->id,
+        'name' => 'Admin Avg',
+        'email' => 'admin-avg@test.com',
+        'password' => bcrypt('password'),
+    ]);
+    $customer = Customer::create([
+        'customer_name' => 'Customer Avg',
+        'phone' => '0812345670',
+        'address' => 'Alamat Avg',
+    ]);
+
+    TransOrder::create([
+        'id_customer' => $customer->id,
+        'order_code' => 'ORD-PAID',
+        'order_date' => now()->format('Y-m-d'),
+        'order_status' => 0,
+        'order_pay' => 50000,
+        'total' => 50000,
+    ]);
+
+    TransOrder::create([
+        'id_customer' => $customer->id,
+        'order_code' => 'ORD-UNPAID',
+        'order_date' => now()->format('Y-m-d'),
+        'order_status' => 0,
+        'order_pay' => null,
+        'total' => 50000,
+    ]);
+
+    $response = $this->actingAs($user)->get('/report');
+
+    $response->assertSuccessful();
+    $response->assertViewHas('totalOrders', 2);
+    $response->assertViewHas('totalRevenue', 50000);
+    $response->assertViewHas('averageTransactionValue', 50000);
 });

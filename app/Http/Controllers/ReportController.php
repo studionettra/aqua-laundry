@@ -38,11 +38,7 @@ class ReportController extends Controller
             // Menghitung total keseluruhan pendapatan, pajak, dan pendapatan bersih (Hanya transaksi Lunas)
             $paidOrders = $orders->whereNotNull('order_pay');
             $totalRevenue = $paidOrders->sum('total');
-            $totalTax = $paidOrders->sum(function ($order) {
-                return $order->details->filter(function ($detail) {
-                    return ($detail->service->service_name ?? '') === 'Pajak PPN';
-                })->sum('subtotal');
-            });
+            $totalTax = $paidOrders->sum('tax_amount');
             $netIncome = $totalRevenue - $totalTax;
 
             // Menghitung total pengeluaran
@@ -60,8 +56,9 @@ class ReportController extends Controller
             // Menghitung total transaksi (orderan) dalam periode terpilih
             $totalOrders = $orders->count();
 
-            // Menghitung rata-rata nilai transaksi (total pendapatan dibagi jumlah order)
-            $averageTransactionValue = $totalOrders > 0 ? $totalRevenue / $totalOrders : 0;
+            // Menghitung rata-rata nilai transaksi lunas (total pendapatan lunas dibagi jumlah order lunas)
+            $paidOrdersCount = $paidOrders->count();
+            $averageTransactionValue = $paidOrdersCount > 0 ? $totalRevenue / $paidOrdersCount : 0;
 
             // Menghitung jumlah pelanggan unik yang melakukan order
             $uniqueCustomersCount = $orders->pluck('id_customer')->unique()->filter()->count();
@@ -134,11 +131,7 @@ class ReportController extends Controller
             // Penjelasan: Menghitung total keseluruhan pendapatan, pajak, dan pendapatan bersih (Hanya transaksi Lunas)
             $paidOrders = $orders->whereNotNull('order_pay');
             $totalRevenue = $paidOrders->sum('total');
-            $totalTax = $paidOrders->sum(function ($order) {
-                return $order->details->filter(function ($detail) {
-                    return ($detail->service->service_name ?? '') === 'Pajak PPN';
-                })->sum('subtotal');
-            });
+            $totalTax = $paidOrders->sum('tax_amount');
             $netIncome = $totalRevenue - $totalTax;
 
             $totalExpense = Expense::whereBetween('expense_date', [$startDate, $endDate])->sum('amount');
