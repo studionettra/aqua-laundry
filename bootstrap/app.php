@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
 
         $middleware->alias([
+            'nocache' => NoCache::class,
             'nochace' => NoCache::class,
             'checklevel' => CheckLevel::class,
         ]);
