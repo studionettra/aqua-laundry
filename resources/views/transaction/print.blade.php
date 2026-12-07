@@ -84,10 +84,41 @@
             max-height: 54px;
             max-width: 180px;
         }
+
+        .nota-tracking-box {
+            margin-top: 18px;
+            padding: 12px 14px;
+            border: 1px dashed #000;
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+            text-align: left;
+        }
+
+        .nota-qr-box {
+            width: 84px;
+            height: 84px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+        }
+
+        .nota-qr-box svg {
+            width: 84px;
+            height: 84px;
+            display: block;
+        }
+
+        .nota-tracking-url {
+            font-size: 11px;
+            word-break: break-all;
+        }
     </style>
 </head>
 
-<body onload="window.print()">
+<body>
 
     <div class="nota-container">
         <!-- Tombol Kembali (Tidak akan tercetak) -->
@@ -213,10 +244,47 @@
             @else
                 <div class="status-stamp" style="border-color: red; color: red;">BELUM LUNAS</div>
             @endif
+
+            @php
+                $trackUrl = route('track.index', ['code' => $order->order_code]);
+            @endphp
+
+            <div>
+                <div class="nota-tracking-box">
+                    <div id="nota-qr-code" class="nota-qr-box" data-track-url="{{ $trackUrl }}" aria-label="QR Code Pelacakan Order"></div>
+                    <div>
+                        <strong>Lacak Status Cucian Online</strong><br>
+                        <small>Scan QR atau kunjungi tautan berikut:</small><br>
+                        <span class="nota-tracking-url">{{ $trackUrl }}</span>
+                    </div>
+                </div>
+            </div>
+
             <p class="mt-4">*** TERIMA KASIH ATAS KEPERCAYAAN ANDA ***</p>
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <script>
+        window.addEventListener('load', function () {
+            try {
+                const qrContainer = document.getElementById('nota-qr-code');
+                if (qrContainer && typeof window.qrcode === 'function') {
+                    const trackUrl = qrContainer.getAttribute('data-track-url') || '';
+                    if (trackUrl !== '') {
+                        const qr = window.qrcode(0, 'M');
+                        qr.addData(trackUrl);
+                        qr.make();
+                        qrContainer.innerHTML = qr.createSvgTag(3, 1);
+                    }
+                }
+            } catch (e) {
+                // Pastikan cetak nota tetap berjalan meskipun CDN QR gagal dimuat
+            }
+
+            window.print();
+        });
+    </script>
 </body>
 
 </html>

@@ -431,6 +431,32 @@
             color: var(--amber);
         }
 
+        .auth-track-link {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.84rem;
+            color: var(--muted);
+        }
+
+        .auth-track-link a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--brand);
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .auth-track-link a:hover {
+            color: var(--brand-hover);
+            text-decoration: underline;
+        }
+
         @media (max-width: 899.98px) {
             .auth-shell {
                 max-width: 480px;
@@ -559,6 +585,14 @@
                     <span>Masuk ke Dashboard</span>
                 </button>
             </form>
+
+            <div class="auth-track-link">
+                <span>Pelanggan ingin cek cucian?</span>
+                <a href="{{ route('track.index') }}">
+                    <span>Lacak Status Cucian</span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
         </section>
 
         @if ($isDemoMode)

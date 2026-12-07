@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\LevelController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StoreProfileController;
 use App\Http\Controllers\TaxController;
@@ -16,6 +17,11 @@ use Illuminate\Support\Facades\Route;
 
 // Login
 Route::get('/', [LoginController::class, 'index'])->name('login');
+
+// Pelacakan Status Laundry Publik
+Route::get('track', [OrderTrackingController::class, 'index'])
+    ->middleware(['throttle:30,1', 'nocache'])
+    ->name('track.index');
 
 // app
 Route::post('action-login', [LoginController::class, 'actionLogin'])

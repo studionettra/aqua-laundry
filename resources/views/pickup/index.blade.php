@@ -50,15 +50,11 @@
                                 <td class="text-end fw-semibold">Rp {{ number_format($order->total ?? 0, 0, ',', '.') }}</td>
                                 <td class="text-center">
                                     <div class="table-actions">
-                                        @if ($order->customer?->phone)
-                                            @php
-                                                $phone = preg_replace('/[^0-9]/', '', $order->customer->phone);
-                                                if (str_starts_with($phone, '0')) {
-                                                    $phone = '62' . substr($phone, 1);
-                                                }
-                                                $waMessage = "Halo kak *" . ($order->customer->customer_name ?? '') . "*, pesanan laundry dengan nomor nota *" . $order->order_code . "* sudah selesai dan *Siap Diambil*. Total tagihan: *Rp " . number_format($order->total, 0, ',', '.') . "*. Terima kasih.";
-                                            @endphp
-                                            <a href="https://wa.me/{{ $phone }}?text={{ urlencode($waMessage) }}" target="_blank" class="btn btn-sm btn-success" title="Kirim WA">
+                                        @php
+                                            $waUrl = $order->whatsappUrl($storeProfile ?? [], 'pickup');
+                                        @endphp
+                                        @if ($waUrl)
+                                            <a href="{{ $waUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-success" title="Kirim WA">
                                                 <i class="bi bi-whatsapp"></i> WA
                                             </a>
                                         @endif

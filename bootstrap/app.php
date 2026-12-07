@@ -13,6 +13,7 @@ use RealRashid\SweetAlert\Facades\Alert;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -26,8 +27,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),
+        );
+
         $exceptions->render(function (AuthenticationException $e, Request $request) {
-            if (! $request->expectsJson()) {
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
                 Alert::toast('Sesi Anda telah habis, silakan login kembali.', 'warning');
 
                 return redirect()->route('login');
@@ -35,7 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (TokenMismatchException $e, Request $request) {
-            if (! $request->expectsJson()) {
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
                 Alert::toast('Halaman kedaluwarsa (419), silakan login kembali.', 'warning');
 
                 return redirect()->route('login');

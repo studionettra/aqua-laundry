@@ -77,20 +77,11 @@
                                             class="btn btn-secondary btn-action-icon" title="Cetak Nota">
                                             <i class="bi bi-printer-fill"></i>
                                         </a>
-                                        @if($order->customer?->phone)
-                                            @php
-                                                $phone = preg_replace('/[^0-9]/', '', $order->customer->phone);
-                                                if (str_starts_with($phone, '0')) {
-                                                    $phone = '62' . substr($phone, 1);
-                                                }
-                                                $statusText = match ((int) $order->order_status) {
-                                                    3 => 'sudah *Siap Diambil*',
-                                                    4 => 'telah *Selesai & Diambil*',
-                                                    default => 'sedang *Diproses*',
-                                                };
-                                                $waMessage = "Halo kak *" . ($order->customer->customer_name ?? '') . "*, pesanan laundry dengan nomor nota *" . $order->order_code . "* saat ini " . $statusText . ". Total tagihan: *Rp " . number_format($order->total, 0, ',', '.') . "*. Terima kasih.";
-                                            @endphp
-                                            <a href="https://wa.me/{{ $phone }}?text={{ urlencode($waMessage) }}" target="_blank" class="btn btn-success btn-action-icon" title="Kirim WA">
+                                        @php
+                                            $waUrl = $order->whatsappUrl($storeProfile ?? [], 'order');
+                                        @endphp
+                                        @if ($waUrl)
+                                            <a href="{{ $waUrl }}" target="_blank" rel="noopener" class="btn btn-success btn-action-icon" title="Kirim WA">
                                                 <i class="bi bi-whatsapp"></i>
                                             </a>
                                         @endif
