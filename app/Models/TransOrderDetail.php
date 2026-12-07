@@ -16,6 +16,14 @@ class TransOrderDetail extends Model
         'notes',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'qty' => 'float',
+            'subtotal' => 'float',
+        ];
+    }
+
     // Penjelasan: Relasi balik ke tabel order induk
     public function order()
     {

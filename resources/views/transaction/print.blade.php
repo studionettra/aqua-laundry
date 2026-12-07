@@ -83,8 +83,8 @@
                 {{ $order->order_end_date ? \Carbon\Carbon::parse($order->order_end_date)->format('d-m-Y') : '-' }}<br>
                 {{-- Pembayaran:
                 {{ !is_null($order->order_pay) && $order->order_pay >= $order->total ? 'LUNAS' : 'BELUM LUNAS' }}<br> --}}
-                Pengambilan: {{ $order->order_status == 1 ? 'Diambil' : 'Diproses' }}
-                @if ($order->order_status == 1 && $order->pickup)
+                Pengambilan: {{ $order->order_status == 4 ? 'Diambil' : 'Diproses' }}
+                @if ($order->order_status == 4 && $order->pickup)
                     <br>Tanggal Ambil: {{ \Carbon\Carbon::parse($order->pickup->pickup_date)->format('d-m-Y') }}
                     @php
                         $cleanNotes = trim(str_replace('(Lunas dibayar saat Pickup)', '', $order->pickup->notes ?? ''));

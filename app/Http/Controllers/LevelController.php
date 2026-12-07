@@ -66,7 +66,7 @@ class LevelController extends Controller
     {
         try {
             $title = 'Edit Level';
-            $edit = Level::find($id);
+            $edit = Level::findOrFail($id);
 
             return view('level.edit', compact('title', 'edit'));
         } catch (\Throwable $e) {
@@ -84,7 +84,7 @@ class LevelController extends Controller
         ]);
 
         try {
-            Level::find($id)->update($validate);
+            Level::findOrFail($id)->update($validate);
             Alert::toast('Level berhasil diperbarui.', 'success');
 
             return redirect()->to('level');
@@ -114,7 +114,7 @@ class LevelController extends Controller
             }
 
             // Cek apakah level yang akan dihapus sedang digunakan oleh user yang login (berdasarkan ID maupun Nama Level)
-            if (auth()->check() && (auth()->user()->id_level == $id || auth()->user()->level->level_name === $level->level_name)) {
+            if (auth()->check() && (auth()->user()->id_level == $id || auth()->user()->level?->level_name === $level->level_name)) {
                 Alert::toast('Gagal menghapus! Anda sedang menggunakan level ini.', 'error');
 
                 return redirect()->to('level');

@@ -95,10 +95,10 @@ class DummyDataSeeder extends Seeder
                     'order_code' => $code,
                     'order_date' => $date->format('Y-m-d'),
                     'order_end_date' => $date->copy()->addDays(2)->format('Y-m-d'),
-                    'order_status' => 1, // Sudah Diambil
+                    'order_status' => 4, // Sudah Diambil
                     'order_pay' => $total + 5000,
                     'order_change' => 5000,
-                    'payment_method' => ($j % 2 == 0) ? 'Cash / Tunai' : 'QRIS / Transfer',
+                    'payment_method' => ($j % 2 == 0) ? 'Cash' : 'QRIS',
                     'tax_percentage' => $taxPercentage,
                     'tax_amount' => $taxAmount,
                     'total' => $total,
@@ -138,10 +138,10 @@ class DummyDataSeeder extends Seeder
                 'order_code' => $code1,
                 'order_date' => $today->format('Y-m-d'),
                 'order_end_date' => $today->format('Y-m-d'),
-                'order_status' => 1, // Sudah Diambil
+                'order_status' => 4, // Sudah Diambil
                 'order_pay' => 35000,
                 'order_change' => 35000 - $total1,
-                'payment_method' => 'Cash / Tunai',
+                'payment_method' => 'Cash',
                 'tax_percentage' => 11,
                 'tax_amount' => $tax1,
                 'total' => $total1,
@@ -179,7 +179,7 @@ class DummyDataSeeder extends Seeder
                 'order_status' => 0, // Belum Diambil / Proses
                 'order_pay' => 60000,
                 'order_change' => 60000 - $total2,
-                'payment_method' => 'QRIS / Transfer',
+                'payment_method' => 'Transfer',
                 'tax_percentage' => 11,
                 'tax_amount' => $tax2,
                 'total' => $total2,
@@ -271,4 +271,3 @@ class DummyDataSeeder extends Seeder
         }
     }
 }
-

@@ -80,7 +80,7 @@
                                 @endif
                             </td>
                         </tr>
-                        @if ($order->order_status == 1 && $order->pickup)
+                        @if ($order->order_status == 4 && $order->pickup)
                         <tr>
                             <td>Tanggal Diambil</td>
                             <td>: {{ \Carbon\Carbon::parse($order->pickup->pickup_date)->format('d M Y') }}</td>

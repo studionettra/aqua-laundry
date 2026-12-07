@@ -84,7 +84,7 @@ class CustomerController extends Controller
     {
         try {
             $title = 'Edit Pelanggan';
-            $edit = Customer::find($id);
+            $edit = Customer::findOrFail($id);
 
             return view('customer.edit', compact('title', 'edit'));
         } catch (\Throwable $e) {
@@ -107,7 +107,7 @@ class CustomerController extends Controller
         ]);
 
         try {
-            Customer::find($id)->update($validate);
+            Customer::findOrFail($id)->update($validate);
             Alert::toast('Pelanggan berhasil diperbarui.', 'success');
 
             return redirect()->to('customer');

@@ -69,7 +69,7 @@ class UserController extends Controller
         }
 
         $validate = $request->validate([
-            'id_level' => 'required',
+            'id_level' => 'required|exists:level,id',
             'name' => 'required',
             'email' => 'required|email|unique:user,email',
             'password' => 'required|min:6',
@@ -114,7 +114,7 @@ class UserController extends Controller
                 return redirect()->back();
             }
             $title = 'Edit Pengguna';
-            $edit = User::find($id); // blank
+            $edit = User::findOrFail($id);
             $levels = Level::get();
 
             return view('user.edit', compact('title', 'edit', 'levels'));
@@ -154,7 +154,7 @@ class UserController extends Controller
             if (filled($request->password)) {
                 $data['password'] = Hash::make($request->password);
             }
-            $user = User::find($id);
+            $user = User::findOrFail($id);
             if ($request->has('id_level')) {
                 $data['id_level'] = $request->id_level;
             }
@@ -180,7 +180,7 @@ class UserController extends Controller
     public function destroy(string $id)
     {
         try {
-            $user = User::find($id);
+            $user = User::findOrFail($id);
             if ($user) {
                 if ($user->id === 1) {
                     Alert::toast('Akun Administrator Utama (ID 1) tidak dapat dihapus oleh siapa pun!', 'error');

@@ -69,3 +69,51 @@ test('logged in user can access dashboard page and see dynamic stats', function 
     $response->assertSee('Antrean Cucian Terbaru');
     $response->assertSee('ORD-101');
 });
+
+test('dashboard excludes unpaid orders from revenue and includes all active statuses 0 to 3 as unclaimed', function () {
+    $level = Level::create(['level_name' => 'Administrator']);
+    $user = User::create([
+        'id_level' => $level->id,
+        'name' => 'Admin User',
+        'email' => 'admin-dash2@test.com',
+        'password' => bcrypt('password'),
+    ]);
+    $customer = Customer::create([
+        'customer_name' => 'Pelanggan Aktif',
+        'phone' => '0812345000',
+        'address' => 'Alamat',
+    ]);
+
+    // Order status 1 (Dicuci) belum lunas
+    TransOrder::create([
+        'id_customer' => $customer->id,
+        'order_code' => 'ORD-DICUCI',
+        'order_date' => now()->format('Y-m-d'),
+        'order_end_date' => now()->format('Y-m-d'),
+        'order_status' => 1,
+        'order_pay' => null,
+        'total' => 40000,
+    ]);
+
+    // Order status 4 (Sudah Diambil) lunas
+    TransOrder::create([
+        'id_customer' => $customer->id,
+        'order_code' => 'ORD-SELESAI',
+        'order_date' => now()->format('Y-m-d'),
+        'order_end_date' => now()->format('Y-m-d'),
+        'order_status' => 4,
+        'order_pay' => 60000,
+        'order_change' => 0,
+        'total' => 60000,
+    ]);
+
+    $response = $this->actingAs($user)->get('/dashboard');
+
+    $response->assertSuccessful();
+    $response->assertViewHas('todayOrders', 2);
+    $response->assertViewHas('todayRevenue', 60000);
+    $response->assertViewHas('unpaidBills', 40000);
+    $response->assertViewHas('unclaimedOrders', 1);
+    $response->assertSee('ORD-DICUCI');
+    $response->assertDontSee('(Overdue)');
+});

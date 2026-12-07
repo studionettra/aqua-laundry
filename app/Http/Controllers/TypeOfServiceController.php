@@ -53,7 +53,7 @@ class TypeOfServiceController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'service_name' => 'required|unique:type_of_service,service_name',
-            'price' => 'required|numeric',
+            'price' => 'required|numeric|min:0',
             'description' => 'nullable',
         ], [
             'service_name.unique' => 'Nama layanan ini sudah digunakan, silakan pilih nama lain.',
@@ -95,7 +95,7 @@ class TypeOfServiceController extends Controller
     {
         try {
             $title = 'Edit Layanan';
-            $edit = TypeOfService::find($id);
+            $edit = TypeOfService::findOrFail($id);
 
             return view('service.edit', compact('title', 'edit'));
         } catch (\Throwable $e) {
@@ -113,7 +113,7 @@ class TypeOfServiceController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'service_name' => 'required|unique:type_of_service,service_name,'.$id,
-            'price' => 'required|numeric',
+            'price' => 'required|numeric|min:0',
             'description' => 'nullable',
         ], [
             'service_name.unique' => 'Nama layanan ini sudah digunakan, silakan pilih nama lain.',
@@ -128,7 +128,7 @@ class TypeOfServiceController extends Controller
         $validate = $validator->validated();
 
         try {
-            TypeOfService::find($id)->update($validate);
+            TypeOfService::findOrFail($id)->update($validate);
             Alert::toast('Layanan berhasil diperbarui.', 'success');
 
             return redirect()->to('service');

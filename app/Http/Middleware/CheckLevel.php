@@ -19,7 +19,7 @@ class CheckLevel
     {
         // Pastikan user sudah login
         if (! Auth::check()) {
-            return redirect('login');
+            return redirect()->route('login');
         }
 
         $user = Auth::user();

@@ -16,6 +16,7 @@ class ExpenseController extends Controller
     {
         $title = 'Data Pengeluaran';
         $expenses = Expense::orderBy('expense_date', 'desc')->orderBy('id', 'desc')->get();
+        confirmDelete('Hapus Pengeluaran', 'Apakah Anda yakin ingin menghapus data pengeluaran ini?');
 
         return view('expense.index', compact('title', 'expenses'));
     }
@@ -35,7 +36,7 @@ class ExpenseController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'expense_date' => 'required|date',
             'amount' => 'required|numeric|min:0',
             'category' => 'required|string|max:255',
@@ -43,7 +44,7 @@ class ExpenseController extends Controller
         ]);
 
         try {
-            Expense::create($request->all());
+            Expense::create($validated);
             Alert::toast('Data pengeluaran berhasil ditambahkan.', 'success');
 
             return redirect()->route('expense.index');
@@ -79,7 +80,7 @@ class ExpenseController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $request->validate([
+        $validated = $request->validate([
             'expense_date' => 'required|date',
             'amount' => 'required|numeric|min:0',
             'category' => 'required|string|max:255',
@@ -88,7 +89,7 @@ class ExpenseController extends Controller
 
         try {
             $expense = Expense::findOrFail($id);
-            $expense->update($request->all());
+            $expense->update($validated);
             Alert::toast('Data pengeluaran berhasil diperbarui.', 'success');
 
             return redirect()->route('expense.index');

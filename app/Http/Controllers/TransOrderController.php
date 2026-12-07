@@ -42,7 +42,9 @@ class TransOrderController extends Controller
         try {
             $title = 'Buat Pesanan Laundry Baru';
             $customers = Customer::orderBy('customer_name', 'asc')->get();
-            $services = TypeOfService::orderBy('service_name', 'asc')->get();
+            $services = TypeOfService::where('service_name', '!=', 'Pajak PPN')
+                ->orderBy('service_name', 'asc')
+                ->get();
             $tax_percentage = (int) Setting::where('key', 'tax_percentage')->value('value') ?? 0;
             $tax_is_active = (int) Setting::where('key', 'tax_is_active')->value('value') ?? 0;
 
@@ -65,29 +67,29 @@ class TransOrderController extends Controller
         $request->validate([
             'id_customer' => 'required|exists:customer,id',
             'order_date' => 'required|date',
-            'order_end_date' => 'nullable|date',
-            'service_id' => 'required|array',
+            'order_end_date' => 'nullable|date|after_or_equal:order_date',
+            'service_id' => 'required|array|min:1',
             'service_id.*' => 'required|exists:type_of_service,id',
-            'qty' => 'required|array',
+            'qty' => 'required|array|min:1',
             'qty.*' => 'required|numeric|min:0.1',
+            'notes' => 'nullable|array',
+            'notes.*' => 'nullable|string',
             'order_pay' => 'nullable|numeric|min:0',
-            'payment_method' => 'nullable|string|in:Cash,Transfer,QRIS',
+            'payment_method' => 'required_with:order_pay|nullable|string|in:Cash,Transfer,QRIS',
         ]);
 
         DB::beginTransaction();
         try {
-            // Membuat nomor nota / order_code secara otomatis
+            // Membuat nomor nota / order_code secara otomatis (termasuk data soft-deleted agar tidak duplikat)
             // Format: LAUNDRY-YYYYMMDD-XXXX (contoh: LAUNDRY-20260628-0001)
             $datePrefix = date('Ymd');
-            $lastOrder = TransOrder::whereDate('created_at', date('Y-m-d'))->latest()->first();
+            $existingCodes = TransOrder::withTrashed()
+                ->where('order_code', 'like', 'LAUNDRY-'.$datePrefix.'-%')
+                ->lockForUpdate()
+                ->pluck('order_code');
 
-            if ($lastOrder) {
-                // Ambil 4 digit terakhir dan tambahkan 1
-                $lastNumber = (int) substr($lastOrder->order_code, -4);
-                $newNumber = str_pad($lastNumber + 1, 4, '0', STR_PAD_LEFT);
-            } else {
-                $newNumber = '0001';
-            }
+            $maxNumber = $existingCodes->map(fn (string $code): int => (int) substr($code, -4))->max() ?? 0;
+            $newNumber = str_pad($maxNumber + 1, 4, '0', STR_PAD_LEFT);
             $orderCode = 'LAUNDRY-'.$datePrefix.'-'.$newNumber;
 
             // Menyimpan ke tabel trans_order (Header)
@@ -102,8 +104,9 @@ class TransOrderController extends Controller
             // Loop data array layanan dari form
             foreach ($request->service_id as $key => $serviceId) {
                 $service = TypeOfService::findOrFail($serviceId);
-                $qty = $request->qty[$key];
-                $subtotal = round($service->price * $qty);
+                $qty = (float) ($request->qty[$key] ?? 0);
+                // Pembulatan subtotal per baris ke 100 terdekat agar sinkron dengan kalkulasi UI
+                $subtotal = round(($service->price * $qty) / 100) * 100;
 
                 $detailsData[] = [
                     'id_service' => $serviceId,
@@ -128,7 +131,7 @@ class TransOrderController extends Controller
             $finalTotalRaw = $totalLayanan + $tax_amount;
             $finalTotal = round($finalTotalRaw / 100) * 100; // Pembulatan ke 100 terdekat
 
-            if ($request->order_pay !== null) {
+            if (filled($request->order_pay)) {
                 if ($request->order_pay < $finalTotal) {
                     DB::rollBack();
 
@@ -146,7 +149,7 @@ class TransOrderController extends Controller
                 'order_status' => $order_status,
                 'order_pay' => $order_pay,
                 'order_change' => $order_change,
-                'payment_method' => $request->order_pay !== null ? $request->payment_method : null,
+                'payment_method' => filled($request->order_pay) ? $request->payment_method : null,
                 'tax_percentage' => $tax_percentage,
                 'tax_amount' => $tax_amount,
                 'total' => $finalTotal,
@@ -215,11 +218,17 @@ class TransOrderController extends Controller
     public function updateStatus(Request $request, string $id)
     {
         $request->validate([
-            'order_status' => 'required|integer|between:0,4',
+            'order_status' => 'required|integer|between:0,3',
         ]);
 
         try {
             $order = TransOrder::findOrFail($id);
+            if ($order->order_status == 4) {
+                Alert::toast('Pesanan yang sudah diambil tidak dapat diubah statusnya.', 'warning');
+
+                return redirect()->back();
+            }
+
             $order->order_status = $request->order_status;
             $order->save();
 

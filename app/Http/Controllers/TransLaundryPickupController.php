@@ -7,6 +7,7 @@ use App\Models\TransOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use RealRashid\SweetAlert\Facades\Alert;
 
 class TransLaundryPickupController extends Controller
@@ -56,12 +57,21 @@ class TransLaundryPickupController extends Controller
 
         DB::beginTransaction();
         try {
-            // Ambil data order
-            $order = TransOrder::findOrFail($request->id_order);
+            // Ambil data order dengan row lock untuk mencegah duplikasi pickup
+            $order = TransOrder::lockForUpdate()->findOrFail($request->id_order);
 
             // Validasi apakah status order sudah "Siap Diambil" (3)
             if ($order->order_status != 3) {
+                DB::rollBack();
                 Alert::toast('Pesanan belum siap diambil! Pastikan status sudah Siap Diambil.', 'error');
+
+                return back();
+            }
+
+            if ($order->pickup()->exists()) {
+                DB::rollBack();
+                Alert::toast('Pesanan ini sudah memiliki catatan pengambilan.', 'error');
+
                 return back();
             }
 
@@ -76,15 +86,17 @@ class TransLaundryPickupController extends Controller
                 $orderPay = $order->order_pay;
                 $change = $order->order_change ?? ($orderPay - $order->total);
             } else {
-                // Jika belum, validasi order_pay dari request
+                // Jika belum, validasi order_pay dan metode pembayaran dari request
                 $request->validate([
                     'order_pay' => 'required|numeric|min:0',
+                    'payment_method' => 'required|string|in:Cash,Transfer,QRIS',
                 ]);
                 $orderPay = $request->order_pay;
                 $change = $orderPay - $order->total;
 
                 if ($change < 0) {
                     // Jika uang kurang, batalkan proses
+                    DB::rollBack();
                     Alert::toast('Uang pembayaran kurang dari total tagihan!', 'error');
 
                     return back()->withInput();
@@ -98,7 +110,7 @@ class TransLaundryPickupController extends Controller
                 'order_change' => $change,
             ];
 
-            if (! $isAlreadyPaid && $request->payment_method) {
+            if (! $isAlreadyPaid) {
                 $updateData['payment_method'] = $request->payment_method;
             }
 
@@ -122,7 +134,9 @@ class TransLaundryPickupController extends Controller
             Alert::toast('Pengambilan Laundry Berhasil Diproses.', 'success');
 
             return redirect()->to('pickup');
-
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::error('Gagal memproses pickup: '.$e->getMessage());
@@ -175,11 +189,16 @@ class TransLaundryPickupController extends Controller
     public function destroy(string $id)
     {
         try {
-            $pickup = TransLaundryPickup::find($id);
-            if ($pickup) {
-                $pickup->delete();
-                Alert::toast('Data pengambilan berhasil dihapus.', 'success');
-            }
+            DB::transaction(function () use ($id): void {
+                $pickup = TransLaundryPickup::with('order')->find($id);
+                if ($pickup) {
+                    if ($pickup->order && $pickup->order->order_status == 4) {
+                        $pickup->order->update(['order_status' => 3]);
+                    }
+                    $pickup->delete();
+                    Alert::toast('Data pengambilan berhasil dihapus.', 'success');
+                }
+            });
 
             return redirect()->to('pickup');
         } catch (\Throwable $e) {

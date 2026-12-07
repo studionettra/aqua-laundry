@@ -21,38 +21,43 @@ class DashboardController extends Controller
             // 1. Order Baru Masuk Hari Ini
             $todayOrders = TransOrder::whereDate('order_date', today())->count();
 
-            // 2. Pendapatan Hari Ini
-            $todayRevenue = (int) TransOrder::whereDate('order_date', today())->sum('total');
+            // 2. Pendapatan Hari Ini (Hanya order lunas)
+            $todayRevenue = (int) TransOrder::whereDate('order_date', today())
+                ->whereNotNull('order_pay')
+                ->sum('total');
 
-            // 3. Cucian Belum Diambil (order_status = 0 atau belum selesai)
-            $unclaimedOrders = TransOrder::where('order_status', 0)->count();
+            // 3. Cucian Belum Diambil (Status 0-3, selain 4 = Sudah Diambil)
+            $unclaimedOrders = TransOrder::where('order_status', '!=', 4)->count();
 
             // 4. Total Pelanggan Aktif
             $totalCustomers = Customer::count();
-            
+
             // 5. Tagihan Belum Dibayar
             $unpaidBills = (int) TransOrder::whereNull('order_pay')->sum('total');
 
-            // 6. Data Bulanan untuk Pimpinan
+            // 6. Data Bulanan untuk Pimpinan (Hanya order lunas)
             $monthlyRevenue = (int) TransOrder::whereMonth('order_date', now()->month)
-                                        ->whereYear('order_date', now()->year)
-                                        ->sum('total');
+                ->whereYear('order_date', now()->year)
+                ->whereNotNull('order_pay')
+                ->sum('total');
             $monthlyOrders = TransOrder::whereMonth('order_date', now()->month)
-                                        ->whereYear('order_date', now()->year)
-                                        ->count();
+                ->whereYear('order_date', now()->year)
+                ->count();
 
-            // 7. Grafik Tren Pendapatan 7 Hari Terakhir
+            // 7. Grafik Tren Pendapatan 7 Hari Terakhir (Hanya order lunas)
             $chartDates = [];
             $chartRevenues = [];
             for ($i = 6; $i >= 0; $i--) {
                 $date = now()->subDays($i);
                 $chartDates[] = $date->translatedFormat('d M');
-                $chartRevenues[] = (int) TransOrder::whereDate('order_date', $date->format('Y-m-d'))->sum('total');
+                $chartRevenues[] = (int) TransOrder::whereDate('order_date', $date->format('Y-m-d'))
+                    ->whereNotNull('order_pay')
+                    ->sum('total');
             }
 
             // 8. Antrean 5 Cucian Aktif Terbaru (Belum Diambil)
             $recentActiveOrders = TransOrder::with('customer')
-                ->where('order_status', 0)
+                ->where('order_status', '!=', 4)
                 ->orderBy('id', 'desc')
                 ->limit(5)
                 ->get();
