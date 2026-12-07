@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Level;
 use App\Models\User;
-// use App\Models\UserRole;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use RealRashid\SweetAlert\Facades\Alert;
 
 class UserController extends Controller
@@ -40,13 +41,8 @@ class UserController extends Controller
     public function create()
     {
         try {
-            if (auth()->id() !== 1) {
-                Alert::toast('Hanya Administrator Utama yang dapat menambah pengguna baru!', 'error');
-
-                return redirect()->back();
-            }
             $title = 'Buat Pengguna Baru';
-            $levels = Level::get();
+            $levels = Level::orderBy('id', 'asc')->get();
 
             return view('user.create', compact('title', 'levels'));
         } catch (\Throwable $e) {
@@ -60,24 +56,18 @@ class UserController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
-        if (auth()->id() !== 1) {
-            Alert::toast('Hanya Administrator Utama yang dapat menambah pengguna baru!', 'error');
-
-            return redirect()->back();
-        }
-
         $validate = $request->validate([
-            'id_level' => 'required|exists:level,id',
-            'name' => 'required',
-            'email' => 'required|email|unique:user,email',
-            'password' => 'required|min:6',
+            'id_level' => ['required', Rule::exists('level', 'id')->whereNull('deleted_at')],
+            'name' => 'required|string|max:50',
+            'email' => 'required|email|max:50|unique:user,email',
+            'password' => 'required|string|min:6|max:100',
         ]);
 
         DB::beginTransaction();
         try {
-            $validate['password'] = Hash::make($request->password);
+            $validate['password'] = Hash::make($validate['password']);
 
             User::create($validate);
             DB::commit();
@@ -97,9 +87,9 @@ class UserController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(string $id): RedirectResponse
     {
-        //
+        return redirect()->route('user.index');
     }
 
     /**
@@ -108,14 +98,14 @@ class UserController extends Controller
     public function edit(string $id)
     {
         try {
-            if ($id == 1 && auth()->id() != 1) {
+            $edit = User::findOrFail($id);
+            if ($edit->id === 1 && auth()->id() !== 1) {
                 Alert::toast('Anda tidak memiliki akses untuk mengedit Administrator Utama!', 'error');
 
-                return redirect()->back();
+                return redirect()->route('user.index');
             }
             $title = 'Edit Pengguna';
-            $edit = User::findOrFail($id);
-            $levels = Level::get();
+            $levels = Level::orderBy('id', 'asc')->get();
 
             return view('user.edit', compact('title', 'edit', 'levels'));
         } catch (\Throwable $e) {
@@ -129,34 +119,40 @@ class UserController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, string $id): RedirectResponse
     {
-        if ($id == 1 && auth()->id() != 1) {
+        $user = User::findOrFail($id);
+
+        if ($user->id === 1 && auth()->id() !== 1) {
             Alert::toast('Anda tidak memiliki akses untuk memperbarui Administrator Utama!', 'error');
 
-            return redirect()->back();
+            return redirect()->route('user.index');
         }
 
         $validate = $request->validate([
-            'id_level' => 'sometimes|required|exists:level,id',
-            'name' => 'required',
-            'email' => 'required|email|unique:user,email,'.$id,
-            'password' => 'nullable|min:6',
+            'id_level' => ['sometimes', 'required', Rule::exists('level', 'id')->whereNull('deleted_at')],
+            'name' => 'required|string|max:50',
+            'email' => 'required|email|max:50|unique:user,email,'.$user->id,
+            'password' => 'nullable|string|min:6|max:100',
         ]);
+
+        if ($user->id === auth()->id() && isset($validate['id_level']) && (int) $validate['id_level'] !== (int) $user->id_level) {
+            return back()->withInput()->withErrors([
+                'id_level' => 'Anda tidak dapat mengubah level akun Anda sendiri.',
+            ]);
+        }
 
         DB::beginTransaction();
         try {
             $data = [
-                'name' => $request->name,
-                'email' => $request->email,
+                'name' => $validate['name'],
+                'email' => $validate['email'],
             ];
-            // If user don't enter the password
-            if (filled($request->password)) {
-                $data['password'] = Hash::make($request->password);
+            if (filled($validate['password'] ?? null)) {
+                $data['password'] = Hash::make($validate['password']);
             }
-            $user = User::findOrFail($id);
-            if ($request->has('id_level')) {
-                $data['id_level'] = $request->id_level;
+            if (array_key_exists('id_level', $validate)) {
+                $data['id_level'] = $validate['id_level'];
             }
 
             $user->update($data);
@@ -177,24 +173,31 @@ class UserController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(string $id): RedirectResponse
     {
         try {
-            $user = User::findOrFail($id);
-            if ($user) {
-                if ($user->id === 1) {
-                    Alert::toast('Akun Administrator Utama (ID 1) tidak dapat dihapus oleh siapa pun!', 'error');
+            $user = User::with('level')->findOrFail($id);
+            if ($user->id === 1) {
+                Alert::toast('Akun Administrator Utama (ID 1) tidak dapat dihapus oleh siapa pun!', 'error');
 
-                    return redirect()->back();
-                }
-                if ($user->id === auth()->id()) {
-                    Alert::toast('Tidak bisa menghapus diri sendiri!', 'error');
-
-                    return redirect()->back();
-                }
-                $user->delete();
-                Alert::toast('Pengguna berhasil dihapus.', 'success');
+                return redirect()->route('user.index');
             }
+            if ($user->id === auth()->id()) {
+                Alert::toast('Tidak bisa menghapus diri sendiri!', 'error');
+
+                return redirect()->route('user.index');
+            }
+            if (strtolower($user->level?->level_name ?? '') === 'administrator') {
+                $adminCount = User::whereHas('level', fn ($q) => $q->whereRaw('LOWER(level_name) = ?', ['administrator']))->count();
+                if ($adminCount <= 1) {
+                    Alert::toast('Tidak dapat menghapus satu-satunya Administrator yang tersisa!', 'error');
+
+                    return redirect()->route('user.index');
+                }
+            }
+
+            $user->delete();
+            Alert::toast('Pengguna berhasil dihapus.', 'success');
 
             return redirect()->to('user');
         } catch (\Throwable $e) {

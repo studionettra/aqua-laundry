@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Level;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use RealRashid\SweetAlert\Facades\Alert;
 
 class LevelController extends Controller
 {
+    private const CORE_LEVELS = ['administrator', 'operator', 'pimpinan'];
+
     public function index()
     {
         try {
@@ -41,10 +45,15 @@ class LevelController extends Controller
         }
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $validate = $request->validate([
-            'level_name' => 'required',
+            'level_name' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('level', 'level_name')->whereNull('deleted_at'),
+            ],
         ]);
 
         try {
@@ -60,7 +69,10 @@ class LevelController extends Controller
         }
     }
 
-    public function show(string $id) {}
+    public function show(string $id): RedirectResponse
+    {
+        return redirect()->route('level.index');
+    }
 
     public function edit(string $id)
     {
@@ -77,14 +89,30 @@ class LevelController extends Controller
         }
     }
 
-    public function update(Request $request, string $id)
+    public function update(Request $request, string $id): RedirectResponse
     {
+        $level = Level::findOrFail($id);
+
+        if (in_array(strtolower($level->level_name), self::CORE_LEVELS, true)) {
+            $incomingName = strtolower(trim((string) $request->input('level_name')));
+            if ($incomingName !== strtolower($level->level_name)) {
+                return back()->withInput()->withErrors([
+                    'level_name' => 'Nama level inti sistem (Administrator, Operator, Pimpinan) tidak boleh diubah agar hak akses tetap aman.',
+                ]);
+            }
+        }
+
         $validate = $request->validate([
-            'level_name' => 'required',
+            'level_name' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('level', 'level_name')->ignore($level->id)->whereNull('deleted_at'),
+            ],
         ]);
 
         try {
-            Level::findOrFail($id)->update($validate);
+            $level->update($validate);
             Alert::toast('Level berhasil diperbarui.', 'success');
 
             return redirect()->to('level');
@@ -96,7 +124,7 @@ class LevelController extends Controller
         }
     }
 
-    public function destroy(string $id)
+    public function destroy(string $id): RedirectResponse
     {
         try {
             $level = Level::find($id);
@@ -106,21 +134,18 @@ class LevelController extends Controller
                 return redirect()->to('level');
             }
 
-            // Mencegah penghapusan level inti sistem
-            if (strtolower($level->level_name) === 'administrator') {
-                Alert::toast('Gagal menghapus! Level Administrator tidak boleh dihapus.', 'error');
+            if (in_array(strtolower($level->level_name), self::CORE_LEVELS, true)) {
+                Alert::toast('Gagal menghapus! Level inti sistem tidak boleh dihapus.', 'error');
 
                 return redirect()->to('level');
             }
 
-            // Cek apakah level yang akan dihapus sedang digunakan oleh user yang login (berdasarkan ID maupun Nama Level)
             if (auth()->check() && (auth()->user()->id_level == $id || auth()->user()->level?->level_name === $level->level_name)) {
                 Alert::toast('Gagal menghapus! Anda sedang menggunakan level ini.', 'error');
 
                 return redirect()->to('level');
             }
 
-            // Cek apakah level masih digunakan oleh user manapun di sistem
             if (User::where('id_level', $id)->exists()) {
                 Alert::toast('Gagal menghapus! Level ini masih terikat dengan user lain.', 'error');
 

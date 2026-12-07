@@ -15,18 +15,29 @@ class TransLaundryPickupController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         try {
+            $search = $request->string('search')->trim()->toString();
+
             // Mengambil order yang statusnya 3 (Siap Diambil)
             $orders = TransOrder::with('customer')
                 ->where('order_status', 3)
+                ->when($search !== '', function ($query) use ($search): void {
+                    $query->where(function ($subQuery) use ($search): void {
+                        $subQuery->where('order_code', 'like', "%{$search}%")
+                            ->orWhereHas('customer', function ($customerQuery) use ($search): void {
+                                $customerQuery->where('customer_name', 'like', "%{$search}%");
+                            });
+                    });
+                })
                 ->orderBy('id', 'desc')
-                ->get();
+                ->paginate(20)
+                ->withQueryString();
 
             $title = 'Data Pengambilan Laundry';
 
-            return view('pickup.index', compact('orders', 'title'));
+            return view('pickup.index', compact('orders', 'title', 'search'));
         } catch (\Throwable $e) {
             Log::error('Gagal memuat data antrean pickup: '.$e->getMessage());
             Alert::toast('Gagal memuat data antrean pickup.', 'error');
@@ -49,9 +60,9 @@ class TransLaundryPickupController extends Controller
     public function store(Request $request)
     {
         // Validasi input
-        $validate = $request->validate([
+        $request->validate([
             'id_order' => 'required|exists:trans_order,id',
-            'notes' => 'nullable|string',
+            'notes' => 'nullable|string|max:500',
             'payment_method' => 'nullable|string|in:Cash,Transfer,QRIS',
         ]);
 
@@ -88,10 +99,10 @@ class TransLaundryPickupController extends Controller
             } else {
                 // Jika belum, validasi order_pay dan metode pembayaran dari request
                 $request->validate([
-                    'order_pay' => 'required|numeric|min:0',
+                    'order_pay' => 'required|integer|min:0|max:999999999',
                     'payment_method' => 'required|string|in:Cash,Transfer,QRIS',
                 ]);
-                $orderPay = $request->order_pay;
+                $orderPay = (int) $request->order_pay;
                 $change = $orderPay - $order->total;
 
                 if ($change < 0) {
@@ -99,7 +110,9 @@ class TransLaundryPickupController extends Controller
                     DB::rollBack();
                     Alert::toast('Uang pembayaran kurang dari total tagihan!', 'error');
 
-                    return back()->withInput();
+                    return back()->withInput()->withErrors([
+                        'order_pay' => 'Uang pembayaran kurang dari total tagihan (Rp '.number_format($order->total, 0, ',', '.').').',
+                    ]);
                 }
             }
 
@@ -180,7 +193,9 @@ class TransLaundryPickupController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+        Alert::toast('Fitur edit dinonaktifkan untuk data pengambilan.', 'warning');
+
+        return redirect()->to('pickup');
     }
 
     /**
@@ -192,8 +207,19 @@ class TransLaundryPickupController extends Controller
             DB::transaction(function () use ($id): void {
                 $pickup = TransLaundryPickup::with('order')->find($id);
                 if ($pickup) {
-                    if ($pickup->order && $pickup->order->order_status == 4) {
-                        $pickup->order->update(['order_status' => 3]);
+                    if ($pickup->order) {
+                        $orderUpdates = [];
+                        if ($pickup->order->order_status == 4) {
+                            $orderUpdates['order_status'] = 3;
+                        }
+                        if (str_contains($pickup->notes ?? '', '(Lunas dibayar saat Pickup)')) {
+                            $orderUpdates['order_pay'] = null;
+                            $orderUpdates['order_change'] = null;
+                            $orderUpdates['payment_method'] = null;
+                        }
+                        if ($orderUpdates !== []) {
+                            $pickup->order->update($orderUpdates);
+                        }
                     }
                     $pickup->delete();
                     Alert::toast('Data pengambilan berhasil dihapus.', 'success');

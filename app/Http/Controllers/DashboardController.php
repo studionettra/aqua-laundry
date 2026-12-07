@@ -44,15 +44,22 @@ class DashboardController extends Controller
                 ->whereYear('order_date', now()->year)
                 ->count();
 
-            // 7. Grafik Tren Pendapatan 7 Hari Terakhir (Hanya order lunas)
+            // 7. Grafik Tren Pendapatan 7 Hari Terakhir (Hanya order lunas, single grouped query)
+            $startDate = now()->subDays(6)->startOfDay();
+            $endDate = now()->endOfDay();
+            $dailyRevenues = TransOrder::whereBetween('order_date', [$startDate->format('Y-m-d'), $endDate->format('Y-m-d')])
+                ->whereNotNull('order_pay')
+                ->selectRaw('DATE(order_date) as revenue_date, SUM(total) as total_revenue')
+                ->groupBy('revenue_date')
+                ->pluck('total_revenue', 'revenue_date');
+
             $chartDates = [];
             $chartRevenues = [];
             for ($i = 6; $i >= 0; $i--) {
                 $date = now()->subDays($i);
+                $dateKey = $date->format('Y-m-d');
                 $chartDates[] = $date->translatedFormat('d M');
-                $chartRevenues[] = (int) TransOrder::whereDate('order_date', $date->format('Y-m-d'))
-                    ->whereNotNull('order_pay')
-                    ->sum('total');
+                $chartRevenues[] = (int) ($dailyRevenues[$dateKey] ?? 0);
             }
 
             // 8. Antrean 5 Cucian Aktif Terbaru (Belum Diambil)

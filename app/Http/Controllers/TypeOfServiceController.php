@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\TypeOfService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use RealRashid\SweetAlert\Facades\Alert;
 
 class TypeOfServiceController extends Controller
@@ -49,12 +51,22 @@ class TypeOfServiceController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $validator = Validator::make($request->all(), [
-            'service_name' => 'required|unique:type_of_service,service_name',
-            'price' => 'required|numeric|min:0',
-            'description' => 'nullable',
+            'service_name' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('type_of_service', 'service_name')->whereNull('deleted_at'),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (strtolower(trim((string) $value)) === 'pajak ppn') {
+                        $fail('Nama layanan tidak boleh menggunakan nama sistem Pajak PPN.');
+                    }
+                },
+            ],
+            'price' => 'required|integer|min:0|max:999999999',
+            'description' => 'nullable|string|max:1000',
         ], [
             'service_name.unique' => 'Nama layanan ini sudah digunakan, silakan pilih nama lain.',
         ]);
@@ -62,7 +74,7 @@ class TypeOfServiceController extends Controller
         if ($validator->fails()) {
             Alert::toast($validator->errors()->first(), 'error');
 
-            return back()->withInput();
+            return back()->withErrors($validator)->withInput();
         }
 
         $validate = $validator->validated();
@@ -83,9 +95,9 @@ class TypeOfServiceController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(string $id): RedirectResponse
     {
-        //
+        return redirect()->route('service.index');
     }
 
     /**
@@ -109,12 +121,24 @@ class TypeOfServiceController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, string $id): RedirectResponse
     {
+        $service = TypeOfService::findOrFail($id);
+
         $validator = Validator::make($request->all(), [
-            'service_name' => 'required|unique:type_of_service,service_name,'.$id,
-            'price' => 'required|numeric|min:0',
-            'description' => 'nullable',
+            'service_name' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('type_of_service', 'service_name')->ignore($service->id)->whereNull('deleted_at'),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (strtolower(trim((string) $value)) === 'pajak ppn') {
+                        $fail('Nama layanan tidak boleh menggunakan nama sistem Pajak PPN.');
+                    }
+                },
+            ],
+            'price' => 'required|integer|min:0|max:999999999',
+            'description' => 'nullable|string|max:1000',
         ], [
             'service_name.unique' => 'Nama layanan ini sudah digunakan, silakan pilih nama lain.',
         ]);
@@ -122,13 +146,13 @@ class TypeOfServiceController extends Controller
         if ($validator->fails()) {
             Alert::toast($validator->errors()->first(), 'error');
 
-            return back()->withInput();
+            return back()->withErrors($validator)->withInput();
         }
 
         $validate = $validator->validated();
 
         try {
-            TypeOfService::findOrFail($id)->update($validate);
+            $service->update($validate);
             Alert::toast('Layanan berhasil diperbarui.', 'success');
 
             return redirect()->to('service');

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use RealRashid\SweetAlert\Facades\Alert;
@@ -12,14 +13,27 @@ class CustomerController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         try {
-            $customers = Customer::orderBy('id', 'desc')->get();
+            $search = $request->string('search')->trim()->toString();
+
+            $customers = Customer::query()
+                ->when($search !== '', function ($query) use ($search): void {
+                    $query->where(function ($subQuery) use ($search): void {
+                        $subQuery->where('customer_name', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%")
+                            ->orWhere('address', 'like', "%{$search}%");
+                    });
+                })
+                ->orderBy('id', 'desc')
+                ->paginate(20)
+                ->withQueryString();
+
             $title = 'Data Pelanggan';
             confirmDelete('Hapus Pelanggan', 'Apakah Anda yakin ingin menghapus pelanggan ini?');
 
-            return view('customer.index', compact('customers', 'title'));
+            return view('customer.index', compact('customers', 'title', 'search'));
         } catch (\Throwable $e) {
             Log::error('Gagal memuat data pelanggan: '.$e->getMessage());
             Alert::toast('Gagal memuat data pelanggan.', 'error');
@@ -48,12 +62,14 @@ class CustomerController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $validate = $request->validate([
-            'customer_name' => 'required',
-            'phone' => 'required|numeric',
-            'address' => 'required',
+            'customer_name' => 'required|string|max:100',
+            'phone' => ['required', 'string', 'regex:/^[0-9]{8,20}$/'],
+            'address' => 'required|string|max:1000',
+        ], [
+            'phone.regex' => 'Nomor telepon harus terdiri dari 8 hingga 20 digit angka.',
         ]);
 
         try {
@@ -72,9 +88,9 @@ class CustomerController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(string $id): RedirectResponse
     {
-        //
+        return redirect()->route('customer.index');
     }
 
     /**
@@ -98,12 +114,14 @@ class CustomerController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, string $id): RedirectResponse
     {
         $validate = $request->validate([
-            'customer_name' => 'required',
-            'phone' => 'required|numeric',
-            'address' => 'required',
+            'customer_name' => 'required|string|max:100',
+            'phone' => ['required', 'string', 'regex:/^[0-9]{8,20}$/'],
+            'address' => 'required|string|max:1000',
+        ], [
+            'phone.regex' => 'Nomor telepon harus terdiri dari 8 hingga 20 digit angka.',
         ]);
 
         try {
