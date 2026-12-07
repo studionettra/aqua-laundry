@@ -18,10 +18,16 @@
                         <label for="category">Kategori *</label>
                         <select name="category" id="category" class="form-select @error('category') is-invalid @enderror" required>
                             <option value="">Pilih Kategori</option>
-                            <option value="Operasional" {{ old('category', $expense->category) == 'Operasional' ? 'selected' : '' }}>Operasional</option>
-                            <option value="Gaji" {{ old('category', $expense->category) == 'Gaji' ? 'selected' : '' }}>Gaji</option>
-                            <option value="Bahan Baku" {{ old('category', $expense->category) == 'Bahan Baku' ? 'selected' : '' }}>Bahan Baku</option>
-                            <option value="Lainnya" {{ old('category', $expense->category) == 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
+                            @php
+                                $categories = ['Operasional', 'Gaji', 'Bahan Baku', 'Bahan Kimia', 'Perlengkapan', 'Utilitas', 'Lainnya'];
+                                $selectedCategory = old('category', $expense->category);
+                                if ($selectedCategory && !in_array($selectedCategory, $categories, true)) {
+                                    $categories[] = $selectedCategory;
+                                }
+                            @endphp
+                            @foreach ($categories as $cat)
+                                <option value="{{ $cat }}" {{ $selectedCategory == $cat ? 'selected' : '' }}>{{ $cat }}</option>
+                            @endforeach
                         </select>
                         @error('category')
                             <div class="invalid-feedback">{{ $message }}</div>

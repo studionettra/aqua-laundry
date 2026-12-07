@@ -3,13 +3,11 @@
 @section('content')
     <div class="card mb-0">
         <div class="card-body p-3 p-md-4">
-            @if (auth()->id() === 1)
-                <div class="d-flex justify-content-end mb-3">
-                    <a href="{{ route('user.create') }}" class="btn btn-primary">
-                        <i class="bi bi-plus-lg me-1"></i> Tambah User
-                    </a>
-                </div>
-            @endif
+            <div class="d-flex justify-content-end mb-3">
+                <a href="{{ route('user.create') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i> Tambah User
+                </a>
+            </div>
             <div class="table-responsive">
                 <table class="table table-bordered table-hover align-middle mb-0">
                     <thead class="table-light">

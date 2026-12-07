@@ -59,7 +59,7 @@
                                 <tr>
                                     <td>{{ $index + 1 }}</td>
                                     <td>{{ $detail->service->service_name ?? 'Layanan dihapus' }}</td>
-                                    <td>Rp {{ number_format($detail->qty > 0 ? $detail->subtotal / $detail->qty : 0, 0, ',', '.') }}</td>
+                                    <td>Rp {{ number_format($detail->service?->price ?? ($detail->qty > 0 ? $detail->subtotal / $detail->qty : 0), 0, ',', '.') }}</td>
                                     <td>{{ $detail->qty }}</td>
                                     <td>Rp {{ number_format($detail->subtotal, 0, ',', '.') }}</td>
                                 </tr>

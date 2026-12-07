@@ -20,6 +20,9 @@
                             <option value="Operasional" {{ old('category') == 'Operasional' ? 'selected' : '' }}>Operasional</option>
                             <option value="Gaji" {{ old('category') == 'Gaji' ? 'selected' : '' }}>Gaji</option>
                             <option value="Bahan Baku" {{ old('category') == 'Bahan Baku' ? 'selected' : '' }}>Bahan Baku</option>
+                            <option value="Bahan Kimia" {{ old('category') == 'Bahan Kimia' ? 'selected' : '' }}>Bahan Kimia</option>
+                            <option value="Perlengkapan" {{ old('category') == 'Perlengkapan' ? 'selected' : '' }}>Perlengkapan</option>
+                            <option value="Utilitas" {{ old('category') == 'Utilitas' ? 'selected' : '' }}>Utilitas</option>
                             <option value="Lainnya" {{ old('category') == 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
                         </select>
                         @error('category')

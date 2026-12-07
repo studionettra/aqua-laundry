@@ -3,8 +3,19 @@
 @section('content')
     <div class="card mb-0">
         <div class="card-body p-3 p-md-4">
-            <div class="d-flex justify-content-end mb-3">
-                <a href="{{ route('customer.create') }}" class="btn btn-primary">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 mb-3">
+                <form action="{{ route('customer.index') }}" method="GET" class="d-flex gap-2" style="max-width: 380px; width: 100%;">
+                    <input type="text" name="search" class="form-control" placeholder="Cari nama, telepon, atau alamat..." value="{{ $search ?? '' }}">
+                    <button type="submit" class="btn btn-outline-primary flex-shrink-0" title="Cari">
+                        <i class="bi bi-search"></i>
+                    </button>
+                    @if (!empty($search))
+                        <a href="{{ route('customer.index') }}" class="btn btn-outline-secondary flex-shrink-0" title="Reset">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    @endif
+                </form>
+                <a href="{{ route('customer.create') }}" class="btn btn-primary flex-shrink-0">
                     <i class="bi bi-plus-lg me-1"></i> Tambah Customer
                 </a>
             </div>
@@ -22,7 +33,7 @@
                     <tbody>
                         @forelse ($customers as $index => $customer)
                             <tr>
-                                <td class="text-center">{{ $index + 1 }}</td>
+                                <td class="text-center">{{ ($customers->firstItem() ?? 1) + $index }}</td>
                                 <td class="fw-semibold">{{ $customer->customer_name }}</td>
                                 <td class="text-center">{{ $customer->phone }}</td>
                                 <td>{{ $customer->address }}</td>
@@ -49,6 +60,11 @@
                     </tbody>
                 </table>
             </div>
+            @if ($customers->hasPages())
+                <div class="mt-3 d-flex justify-content-end">
+                    {{ $customers->links('pagination::bootstrap-5') }}
+                </div>
+            @endif
         </div>
     </div>
 @endsection

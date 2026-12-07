@@ -191,7 +191,12 @@
                     </div>
                     <div>
                         <div class="report-metric-label text-danger">Total Pengeluaran</div>
-                        <div class="report-metric-value text-danger">Rp {{ number_format($totalExpense, 0, ',', '.') }}</div>
+                        @if (!empty($isFilteredByPaymentMethod))
+                            <div class="report-metric-value text-muted">-</div>
+                            <small class="text-muted">Tidak difilter per metode</small>
+                        @else
+                            <div class="report-metric-value text-danger">Rp {{ number_format($totalExpense, 0, ',', '.') }}</div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -205,7 +210,12 @@
                     </div>
                     <div>
                         <div class="report-metric-label text-primary">Laba Bersih</div>
-                        <div class="report-metric-value text-primary">Rp {{ number_format($labaBersih, 0, ',', '.') }}</div>
+                        @if (is_null($labaBersih))
+                            <div class="report-metric-value text-muted">-</div>
+                            <small class="text-muted">Pilih "Semua" untuk laba bersih</small>
+                        @else
+                            <div class="report-metric-value text-primary">Rp {{ number_format($labaBersih, 0, ',', '.') }}</div>
+                        @endif
                     </div>
                 </div>
             </div>

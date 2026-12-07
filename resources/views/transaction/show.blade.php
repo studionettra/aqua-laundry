@@ -121,7 +121,7 @@
                             <tr>
                                 <td>{{ $loopIndex++ }}</td>
                                 <td>{{ $detail->service->service_name ?? 'Layanan dihapus' }}</td>
-                                <td>Rp {{ number_format($detail->qty > 0 ? $detail->subtotal / $detail->qty : 0, 0, ',', '.') }}</td>
+                                <td>Rp {{ number_format($detail->service?->price ?? ($detail->qty > 0 ? $detail->subtotal / $detail->qty : 0), 0, ',', '.') }}</td>
                                 <td>{{ $detail->qty }}</td>
                                 <td>Rp {{ number_format($detail->subtotal, 0, ',', '.') }}</td>
                                 <td>{{ $detail->notes ?? '-' }}</td>
@@ -139,14 +139,14 @@
                             <th colspan="4" class="text-end">Grand Total</th>
                             <th colspan="2">Rp {{ number_format($order->total, 0, ',', '.') }}</th>
                         </tr>
-                        @if ($order->order_pay)
+                        @if (!is_null($order->order_pay))
                             <tr>
                                 <th colspan="4" class="text-end">Dibayar</th>
                                 <th colspan="2">Rp {{ number_format($order->order_pay, 0, ',', '.') }}</th>
                             </tr>
                             <tr>
                                 <th colspan="4" class="text-end">Kembalian</th>
-                                <th colspan="2">Rp {{ number_format($order->order_change, 0, ',', '.') }}</th>
+                                <th colspan="2">Rp {{ number_format($order->order_change ?? 0, 0, ',', '.') }}</th>
                             </tr>
                         @endif
                     </tfoot>

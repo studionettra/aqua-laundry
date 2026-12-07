@@ -38,8 +38,7 @@
                     </div>
                     <div class="col-md-3 mb-3">
                         <label for="order_date" class="form-label fw-semibold">Tanggal Order *</label>
-                        <input type="date" id="order_date" class="form-control" name="order_date" required value="{{ old('order_date', date('Y-m-d')) }}"
-                            min="{{ date('Y-m-d') }}" max="{{ date('Y-m-d') }}">
+                        <input type="date" id="order_date" class="form-control" name="order_date" required value="{{ old('order_date', date('Y-m-d')) }}">
                     </div>
                     <div class="col-md-3 mb-3">
                         <label for="order_end_date" class="form-label fw-semibold">Estimasi Selesai *</label>
@@ -79,7 +78,7 @@
                                 </th>
                             </tr>
                             <tr>
-                                <th colspan="4" class="text-end h6">Pajak ({{ $tax_percentage }}%)</th>
+                                <th colspan="4" class="text-end h6">Pajak ({{ $tax_is_active ? $tax_percentage.'%' : 'Nonaktif' }})</th>
                                 <th colspan="3" class="h6">
                                     Rp <span id="taxDisplay">0</span>
                                 </th>
@@ -156,8 +155,11 @@
     <script>
         // Penjelasan: Mengkonversi koleksi services dari PHP ke JSON object agar bisa dibaca oleh Javascript Murni
         const servicesData = @json($services);
-        const taxPercentage = {{ $tax_percentage }};
+        const taxPercentage = {{ $tax_is_active ? $tax_percentage : 0 }};
         const taxIsActive = {{ $tax_is_active ? 'true' : 'false' }};
+        const oldServiceIds = @json(old('service_id', []));
+        const oldQtys = @json(old('qty', []));
+        const oldNotes = @json(old('notes', []));
 
         document.addEventListener('DOMContentLoaded', function() {
             const tableBody = document.getElementById('serviceTableBody');
@@ -176,7 +178,7 @@
             });
 
             // Penjelasan: Fungsi untuk menambah baris layanan baru secara dinamis (tanpa jQuery)
-            function addServiceRow() {
+            function addServiceRow(initialServiceId = '', initialQty = '1', initialNote = '') {
                 const tr = document.createElement('tr');
 
                 // Membuat struktur opsi dropdown dari data JSON
@@ -200,13 +202,13 @@
                         <input type="number" name="qty[]" class="form-control qty-input" min="0.1" step="any" value="1" required>
                     </td>
                     <td>
-                        <input type="text" class="form-control text-center tax-value-display fw-bold text-dark bg-transparent" readonly value="{{ $tax_percentage }}%">
+                        <input type="text" class="form-control text-center tax-value-display fw-bold text-dark bg-transparent" readonly value="{{ $tax_is_active ? $tax_percentage.'%' : '0%' }}">
                     </td>
                     <td>
                         <input type="text" class="form-control subtotal-input bg-light" readonly value="0">
                     </td>
                     <td>
-                        <input type="text" name="notes[]" class="form-control" placeholder="Catatan (Opsional)">
+                        <input type="text" name="notes[]" class="form-control note-input" placeholder="Catatan (Opsional)">
                     </td>
                     <td>
                         <button type="button" class="btn btn-danger btn-sm btn-remove-row"><i class="bi bi-trash"></i></button>
@@ -215,6 +217,22 @@
 
                 tableBody.appendChild(tr);
                 bindRowEvents(tr);
+
+                const serviceSelect = tr.querySelector('.service-select');
+                const qtyInput = tr.querySelector('.qty-input');
+                const noteInput = tr.querySelector('.note-input');
+
+                if (qtyInput && initialQty !== '' && initialQty !== null && initialQty !== undefined) {
+                    qtyInput.value = initialQty;
+                }
+                if (noteInput && initialNote !== null && initialNote !== undefined) {
+                    noteInput.value = initialNote;
+                }
+                if (serviceSelect && initialServiceId) {
+                    serviceSelect.value = String(initialServiceId);
+                    serviceSelect.dispatchEvent(new Event('change'));
+                }
+
                 syncRemoveButtons();
             }
 
@@ -345,12 +363,20 @@
             const orderChangeInput = document.getElementById('order_change');
 
             function togglePaymentFields(isInit = false) {
+                const btnSubmit = document.querySelector('#orderForm button[type="submit"]');
                 if (paymentAwal.checked) {
                     paymentFields.style.display = 'block';
                     orderPayInput.required = true;
+                    if (orderPayInput.value) {
+                        orderPayInput.dispatchEvent(new Event('input'));
+                    }
                 } else {
                     paymentFields.style.display = 'none';
                     orderPayInput.required = false;
+                    orderPayInput.setCustomValidity('');
+                    if (btnSubmit) {
+                        btnSubmit.disabled = false;
+                    }
                     if (!isInit) {
                         orderPayInput.value = '';
                         orderChangeInput.value = '0';
@@ -421,7 +447,10 @@
             // Indikator loading saat form disubmit
             const orderForm = document.getElementById('orderForm');
             if (orderForm) {
-                orderForm.addEventListener('submit', function() {
+                orderForm.addEventListener('submit', function(e) {
+                    if (!orderForm.checkValidity()) {
+                        return;
+                    }
                     const btnSubmit = orderForm.querySelector('button[type="submit"]');
                     if (btnSubmit) {
                         btnSubmit.disabled = true;
@@ -431,10 +460,18 @@
             }
 
             // Jalankan fungsi tambah baris saat tombol Tambah Layanan diklik
-            btnTambahLayanan.addEventListener('click', addServiceRow);
+            btnTambahLayanan.addEventListener('click', () => addServiceRow());
 
-            // Munculkan 1 baris layanan kosong secara default saat halaman dimuat
-            addServiceRow();
+            // Pulihkan baris layanan lama jika validasi gagal, atau tampilkan 1 baris kosong
+            if (Array.isArray(oldServiceIds) && oldServiceIds.length > 0) {
+                oldServiceIds.forEach((serviceId, idx) => {
+                    const qtyVal = oldQtys[idx] ?? '1';
+                    const noteVal = oldNotes[idx] ?? '';
+                    addServiceRow(serviceId, qtyVal, noteVal);
+                });
+            } else {
+                addServiceRow();
+            }
         });
     </script>
 @endsection

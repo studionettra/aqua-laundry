@@ -59,11 +59,13 @@
             <button onclick="window.print()" class="btn btn-primary">Cetak Ulang</button>
         </div>
 
+        @php
+            $store = $storeProfile ?? \App\Models\Setting::defaultStoreProfile();
+        @endphp
         <div class="text-center mb-4">
-            <h2>NOTA AQUA LAUNDRY</h2>
-            <p class="mb-0">Jl. Karet Pasar Baru Barat No. 31, RT.13/RW.4, RW.4, Karet Tengsin, Kecamatan Tanah Abang,
-                Jakarta Pusat, Daerah Khusus Ibukota Jakarta 10220</p>
-            <p>Telp: 0812-1817-8150</p>
+            <h2>NOTA {{ strtoupper($store['store_name']) }}</h2>
+            <p class="mb-0">{{ $store['store_address'] }}</p>
+            <p>Telp: {{ $store['store_phone'] }}</p>
             <hr style="border: 1px dashed #000;">
         </div>
 
@@ -120,7 +122,7 @@
                                 <br><small><i>({{ $detail->notes }})</i></small>
                             @endif
                         </td>
-                        <td>Rp {{ number_format($detail->qty > 0 ? $detail->subtotal / $detail->qty : 0, 0, ',', '.') }}</td>
+                        <td>Rp {{ number_format($detail->service?->price ?? ($detail->qty > 0 ? $detail->subtotal / $detail->qty : 0), 0, ',', '.') }}</td>
                         <td class="text-center">{{ $detail->qty }}</td>
                         <td class="text-end">Rp {{ number_format($detail->subtotal, 0, ',', '.') }}</td>
                     </tr>
@@ -136,10 +138,13 @@
             </div>
             <div class="col-6 text-end">
                 <table class="table table-sm table-borderless">
+                    @php
+                        $itemsSubtotal = $order->details->isNotEmpty() ? $order->details->sum('subtotal') : ($order->total - $order->tax_amount);
+                    @endphp
                     @if($order->tax_amount > 0)
                     <tr>
                         <td class="text-end">Subtotal :</td>
-                        <td class="text-end">Rp {{ number_format($order->total - $order->tax_amount, 0, ',', '.') }}
+                        <td class="text-end">Rp {{ number_format($itemsSubtotal, 0, ',', '.') }}
                         </td>
                     </tr>
                     <tr>
@@ -151,14 +156,14 @@
                         <th class="text-end">Grand Total :</th>
                         <th class="text-end">Rp {{ number_format($order->total, 0, ',', '.') }}</th>
                     </tr>
-                    @if ($order->order_pay)
+                    @if (!is_null($order->order_pay))
                         <tr>
                             <td class="text-end">Dibayar :</td>
                             <td class="text-end">Rp {{ number_format($order->order_pay, 0, ',', '.') }}</td>
                         </tr>
                         <tr>
                             <td class="text-end">Kembali :</td>
-                            <td class="text-end">Rp {{ number_format($order->order_change, 0, ',', '.') }}</td>
+                            <td class="text-end">Rp {{ number_format($order->order_change ?? 0, 0, ',', '.') }}</td>
                         </tr>
                     @endif
                 </table>

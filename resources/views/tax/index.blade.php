@@ -8,13 +8,25 @@
             </h3>
         </div> --}}
         <div class="card-body">
+            @if ($errors->any())
+                <div class="alert alert-danger mb-3">
+                    <ul class="mb-0 ps-3 small">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
             <form action="{{ route('tax.update', $tax->id) }}" method="POST">
                 @csrf
                 @method('PUT')
                 <div class="mb-3">
                     <label for="tax_percentage">Jumlah Pajak PPN (%) *</label>
-                    <input type="number" name="tax_percentage" id="tax_percentage" class="form-control"
-                        value="{{ $tax->tax_percentage }}" required min="0" max="100" {{ $tax->is_active ? '' : 'readonly' }}>
+                    <input type="number" name="tax_percentage" id="tax_percentage" class="form-control @error('tax_percentage') is-invalid @enderror"
+                        value="{{ old('tax_percentage', $tax->tax_percentage) }}" required min="0" max="100" {{ $tax->is_active ? '' : 'readonly' }}>
+                    @error('tax_percentage')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                     <small class="text-muted" id="tax_percentage_help">Masukkan angka saja, contoh: 11</small>
                 </div>
                 <div class="mb-4 form-check form-switch fs-6">

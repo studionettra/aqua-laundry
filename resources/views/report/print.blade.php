@@ -62,12 +62,18 @@
 
 <body onload="window.print()">
     <div class="container-fluid mt-4">
+        <div class="mb-3 no-print text-center">
+            <button type="button" onclick="window.close()" class="btn btn-secondary btn-sm">Tutup Halaman</button>
+            <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Cetak Ulang</button>
+        </div>
 
+        @php
+            $store = $storeProfile ?? \App\Models\Setting::defaultStoreProfile();
+        @endphp
         <div class="kop-surat text-center">
-            <h3 class="mb-1 fw-bold">AQUA LAUNDRY</h3>
-            <p class="mb-0">Jl. Karet Pasar Baru Barat No. 31, RT.13/RW.4, Karet Tengsin, Kecamatan Tanah Abang,</p>
-            <p class="mb-0">Jakarta Pusat, Daerah Khusus Ibukota Jakarta 10220</p>
-            <p class="mb-0">Telp: 0812-1817-8150</p>
+            <h3 class="mb-1 fw-bold">{{ strtoupper($store['store_name']) }}</h3>
+            <p class="mb-0">{{ $store['store_address'] }}</p>
+            <p class="mb-0">Telp: {{ $store['store_phone'] }}</p>
         </div>
 
         <div class="text-center mb-4 mt-4">
@@ -135,6 +141,7 @@
                         <td class="text-end fs-6 pt-2">: Rp</td>
                         <td class="text-end fw-bolder fs-6 pt-2">{{ number_format($netIncome, 0, ',', '.') }}</td>
                     </tr>
+                    @if (empty($isFilteredByPaymentMethod))
                     <tr>
                         <td class="text-start fw-bold text-danger">Total Pengeluaran</td>
                         <td class="text-end text-danger">: Rp</td>
@@ -145,6 +152,7 @@
                         <td class="text-end fs-6 pt-2 text-primary">: Rp</td>
                         <td class="text-end fw-bolder fs-6 pt-2 text-primary">{{ number_format($labaBersih, 0, ',', '.') }}</td>
                     </tr>
+                    @endif
                     <tr>
                         <td class="text-start text-muted fst-italic pt-2">Tagihan Belum Lunas (Bayar di Akhir)</td>
                         <td class="text-end text-muted fst-italic pt-2">: Rp</td>
@@ -157,9 +165,9 @@
         <div class="row mt-5">
             <div class="col-8"></div>
             <div class="col-4 text-center">
-                <p>Jakarta, {{ \Carbon\Carbon::now()->locale('id')->translatedFormat('d F Y') }}</p>
+                <p>{{ $store['store_city'] }}, {{ \Carbon\Carbon::now()->locale('id')->translatedFormat('d F Y') }}</p>
                 <br><br><br>
-                <p><strong><u>Admin</u></strong></p>
+                <p><strong><u>{{ auth()->user()->name ?? 'Admin' }}</u></strong></p>
             </div>
         </div>
 

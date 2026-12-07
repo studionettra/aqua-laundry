@@ -295,7 +295,6 @@
     @endif
 
     @if (in_array(auth()->user()->level->level_name ?? '', ['Pimpinan']))
-        <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
         <script>
             document.addEventListener('DOMContentLoaded', function() {
                 var options = {
