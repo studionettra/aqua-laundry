@@ -2,9 +2,18 @@
 <html lang="id">
 
 <head>
+    @php
+        $store = $storeProfile ?? \App\Models\Setting::defaultStoreProfile();
+        $storeLogoPath = $store['store_logo'] ?? null;
+        $hasCustomLogo = \App\Models\Setting::hasCustomLogo($storeLogoPath);
+        $storeLogoUrl = \App\Models\Setting::storeLogoUrl($storeLogoPath);
+        $storeFaviconUrl = \App\Models\Setting::storeFaviconUrl($storeLogoPath);
+    @endphp
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title ?? 'Cetak Laporan' }}</title>
+    <link rel="shortcut icon" href="{{ $storeFaviconUrl }}" type="image/x-icon">
+    <link rel="icon" href="{{ $storeFaviconUrl }}">
     <!-- Kita pakai bootstrap dari CDN untuk pencetakan murni agar rapi -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
@@ -20,9 +29,50 @@
 
         .kop-surat {
             border-bottom: 3px solid #000;
-            padding-bottom: 10px;
+            padding-bottom: 12px;
             margin-bottom: 20px;
             position: relative;
+            display: grid;
+            grid-template-columns: 110px 1fr 110px;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .kop-logo-wrap {
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .kop-logo-wrap img {
+            height: 110px;
+            width: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        .kop-logo-wrap.is-custom-logo {
+            height: auto;
+            max-height: 70px;
+        }
+
+        .kop-logo-wrap.is-custom-logo img {
+            height: auto;
+            max-height: 68px;
+            max-width: 105px;
+        }
+
+        @media screen and (max-width: 575.98px) {
+            .kop-surat {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+
+            .kop-spacer {
+                display: none;
+            }
         }
 
         .kop-surat::after {
@@ -67,13 +117,16 @@
             <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Cetak Ulang</button>
         </div>
 
-        @php
-            $store = $storeProfile ?? \App\Models\Setting::defaultStoreProfile();
-        @endphp
-        <div class="kop-surat text-center">
-            <h3 class="mb-1 fw-bold">{{ strtoupper($store['store_name']) }}</h3>
-            <p class="mb-0">{{ $store['store_address'] }}</p>
-            <p class="mb-0">Telp: {{ $store['store_phone'] }}</p>
+        <div class="kop-surat">
+            <div class="kop-logo-wrap {{ $hasCustomLogo ? 'is-custom-logo' : '' }}">
+                <img src="{{ $storeLogoUrl }}" alt="Logo {{ $store['store_name'] }}">
+            </div>
+            <div class="text-center">
+                <h3 class="mb-1 fw-bold">{{ strtoupper($store['store_name']) }}</h3>
+                <p class="mb-0">{{ $store['store_address'] }}</p>
+                <p class="mb-0">Telp: {{ $store['store_phone'] }}</p>
+            </div>
+            <div class="kop-spacer" aria-hidden="true"></div>
         </div>
 
         <div class="text-center mb-4 mt-4">

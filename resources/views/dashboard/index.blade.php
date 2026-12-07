@@ -56,7 +56,7 @@
                                     Selamat Datang, {{ auth()->user()->name }}!
                                 </h5>
                                 <p class="text-muted mb-0 small text-truncate">
-                                    {{ auth()->user()->level->level_name ?? 'Staff' }} &middot; Aqua Laundry
+                                    {{ auth()->user()->level->level_name ?? 'Staff' }} &middot; {{ $storeProfile['store_name'] ?? 'Aqua Laundry' }}
                                 </p>
                             </div>
                         </div>

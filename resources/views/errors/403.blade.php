@@ -3,7 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>403 - Akses Ditolak | Aqua Laundry</title>
+    @php
+        $errStoreName = $storeProfile['store_name'] ?? 'Aqua Laundry';
+        $errFaviconUrl = \App\Models\Setting::storeFaviconUrl($storeProfile['store_logo'] ?? null);
+    @endphp
+    <title>403 - Akses Ditolak | {{ $errStoreName }}</title>
+    <link rel="shortcut icon" href="{{ $errFaviconUrl }}" type="image/x-icon">
+    <link rel="icon" href="{{ $errFaviconUrl }}">
     <link rel="stylesheet" href="{{ asset('template/dist/assets/compiled/css/app.css') }}">
     <link rel="stylesheet" href="{{ asset('template/dist/assets/extensions/bootstrap-icons/font/bootstrap-icons.css') }}">
 </head>

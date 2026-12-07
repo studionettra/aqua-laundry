@@ -2,9 +2,18 @@
 <html lang="id">
 
 <head>
+    @php
+        $store = $storeProfile ?? \App\Models\Setting::defaultStoreProfile();
+        $storeLogoPath = $store['store_logo'] ?? null;
+        $hasCustomLogo = \App\Models\Setting::hasCustomLogo($storeLogoPath);
+        $storeLogoUrl = \App\Models\Setting::storeLogoUrl($storeLogoPath);
+        $storeFaviconUrl = \App\Models\Setting::storeFaviconUrl($storeLogoPath);
+    @endphp
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title ?? 'Cetak Nota' }} - {{ $order->order_code }}</title>
+    <link rel="shortcut icon" href="{{ $storeFaviconUrl }}" type="image/x-icon">
+    <link rel="icon" href="{{ $storeFaviconUrl }}">
     <!-- Kita pakai bootstrap dari CDN untuk pencetakan murni -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
@@ -47,6 +56,34 @@
             margin-top: 10px;
             text-transform: uppercase;
         }
+
+        .nota-logo-wrap {
+            height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+
+        .nota-logo-wrap img {
+            height: 92px;
+            width: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        .nota-logo-wrap.is-custom-logo {
+            height: auto;
+            max-height: 58px;
+            margin-bottom: 8px;
+        }
+
+        .nota-logo-wrap.is-custom-logo img {
+            height: auto;
+            max-height: 54px;
+            max-width: 180px;
+        }
     </style>
 </head>
 
@@ -59,10 +96,10 @@
             <button onclick="window.print()" class="btn btn-primary">Cetak Ulang</button>
         </div>
 
-        @php
-            $store = $storeProfile ?? \App\Models\Setting::defaultStoreProfile();
-        @endphp
         <div class="text-center mb-4">
+            <div class="nota-logo-wrap {{ $hasCustomLogo ? 'is-custom-logo' : '' }}">
+                <img src="{{ $storeLogoUrl }}" alt="Logo {{ $store['store_name'] }}">
+            </div>
             <h2>NOTA {{ strtoupper($store['store_name']) }}</h2>
             <p class="mb-0">{{ $store['store_address'] }}</p>
             <p>Telp: {{ $store['store_phone'] }}</p>

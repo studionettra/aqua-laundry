@@ -2,15 +2,19 @@
     $levelName = Auth::user()->level->level_name ?? 'Staff';
     $userName = Auth::user()->name ?? 'User';
     $userInitial = strtoupper(substr($userName, 0, 1));
+    $sidebarStoreName = $storeProfile['store_name'] ?? 'Aqua Laundry';
+    $sidebarLogoPath = $storeProfile['store_logo'] ?? null;
+    $sidebarHasCustomLogo = \App\Models\Setting::hasCustomLogo($sidebarLogoPath);
+    $sidebarLogoUrl = \App\Models\Setting::storeLogoUrl($sidebarLogoPath);
 @endphp
 
 <div id="sidebar">
     <div class="sidebar-wrapper active d-flex flex-column">
         <!-- Header: Brand Logo & Mobile Close -->
         <div class="aqua-sidebar-header">
-            <a href="{{ route('dashboard') }}" class="aqua-brand-link" aria-label="Aqua Laundry Dashboard">
-                <span class="aqua-logo-frame">
-                    <img src="{{ asset('aquaLaundry_logo.png') }}" alt="Aqua Laundry Logo">
+            <a href="{{ route('dashboard') }}" class="aqua-brand-link" aria-label="{{ $sidebarStoreName }} Dashboard">
+                <span class="aqua-logo-frame {{ $sidebarHasCustomLogo ? 'is-custom-logo' : '' }}">
+                    <img src="{{ $sidebarLogoUrl }}" alt="{{ $sidebarStoreName }} Logo">
                 </span>
             </a>
 
@@ -261,6 +265,18 @@
         margin-left: -12px;
         display: block;
         object-fit: contain;
+    }
+
+    .aqua-logo-frame.is-custom-logo {
+        height: 44px;
+    }
+
+    .aqua-logo-frame.is-custom-logo img {
+        height: auto !important;
+        max-height: 42px !important;
+        max-width: 196px !important;
+        width: auto !important;
+        margin-left: 0;
     }
 
     .aqua-sidebar-close {

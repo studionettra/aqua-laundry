@@ -4,7 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>@yield('title', 'Dashboard') - Aqua Laundry</title>
+    @php
+        $appStoreName = $storeProfile['store_name'] ?? 'Aqua Laundry';
+        $appFaviconUrl = \App\Models\Setting::storeFaviconUrl($storeProfile['store_logo'] ?? null);
+    @endphp
+    <title>@yield('title', 'Dashboard') - {{ $appStoreName }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,7 +16,8 @@
     <link rel="stylesheet" href="{{ asset('template/dist/assets/compiled/css/app.css') }}">
     <link rel="stylesheet" href="{{ asset('template/dist/assets/compiled/css/iconly.css') }}">
     <link rel="stylesheet" href="{{ asset('template/dist/assets/extensions/bootstrap-icons/font/bootstrap-icons.css') }}">
-    <link rel="shortcut icon" href="{{ asset('template/dist/assets/static/images/logo/favicon.svg') }}" type="image/x-icon">
+    <link rel="shortcut icon" href="{{ $appFaviconUrl }}" type="image/x-icon">
+    <link rel="icon" href="{{ $appFaviconUrl }}">
 
     <style>
         :root {
@@ -207,7 +212,7 @@
                             <i class="bi bi-list fs-5"></i>
                         </button>
                         <div class="ms-1 lh-1">
-                            <span class="fw-bold text-primary" style="font-size: 1.02rem; letter-spacing: -0.02em;">Aqua Laundry</span>
+                            <span class="fw-bold text-primary" style="font-size: 1.02rem; letter-spacing: -0.02em;">{{ $appStoreName }}</span>
                             <small class="d-block text-muted" style="font-size: 0.68rem;">Management System</small>
                         </div>
                     </div>
@@ -254,7 +259,7 @@
             <footer class="mt-5 pt-3 border-top text-muted small">
                 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
                     <div>
-                        <p class="mb-0">&copy; {{ date('Y') }} <strong>Aqua Laundry</strong>. All rights reserved.</p>
+                        <p class="mb-0">&copy; {{ date('Y') }} <strong>{{ $appStoreName }}</strong>. All rights reserved.</p>
                     </div>
                     <div>
                         <p class="mb-0">Sistem Manajemen Kasir &amp; Operasional Laundry</p>

@@ -16,6 +16,8 @@
 /public/build
 /public/hot
 /public/storage
+/public/uploads/store/*
+!/public/uploads/store/.gitkeep
 /storage/*.key
 /storage/pail
 /vendor

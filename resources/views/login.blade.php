@@ -2,10 +2,18 @@
 <html lang="id">
 
 <head>
+    @php
+        $loginStoreName = $storeProfile['store_name'] ?? 'Aqua Laundry';
+        $loginLogoPath = $storeProfile['store_logo'] ?? null;
+        $loginHasCustomLogo = \App\Models\Setting::hasCustomLogo($loginLogoPath);
+        $loginLogoUrl = \App\Models\Setting::storeLogoUrl($loginLogoPath);
+        $loginFaviconUrl = \App\Models\Setting::storeFaviconUrl($loginLogoPath);
+    @endphp
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Aqua Laundry Dashboard</title>
-    <link rel="shortcut icon" href="{{ asset('template/dist/assets/static/images/logo/favicon.svg') }}" type="image/x-icon">
+    <title>Login - {{ $loginStoreName }} Dashboard</title>
+    <link rel="shortcut icon" href="{{ $loginFaviconUrl }}" type="image/x-icon">
+    <link rel="icon" href="{{ $loginFaviconUrl }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -101,6 +109,14 @@
             margin-left: -14px;
             display: block;
             object-fit: contain;
+        }
+
+        .brand-logo-wrap.is-custom-logo img {
+            height: auto;
+            max-height: 50px;
+            max-width: 240px;
+            width: auto;
+            margin-left: 0;
         }
 
         .auth-title {
@@ -476,9 +492,9 @@
     <main class="auth-shell {{ $isDemoMode ? '' : 'auth-shell--single' }}">
         <!-- Panel Kiri: Brand & Form Login -->
         <section class="auth-form-pane" aria-labelledby="login-heading">
-            <div class="brand-logo-wrap">
-                <a href="{{ route('login') }}" aria-label="Aqua Laundry">
-                    <img src="{{ asset('aquaLaundry_logo.png') }}" alt="Aqua Laundry Logo">
+            <div class="brand-logo-wrap {{ $loginHasCustomLogo ? 'is-custom-logo' : '' }}">
+                <a href="{{ route('login') }}" aria-label="{{ $loginStoreName }}">
+                    <img src="{{ $loginLogoUrl }}" alt="{{ $loginStoreName }} Logo">
                 </a>
             </div>
 
